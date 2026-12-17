@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lịch Học &amp; Lịch Trình — Đồng bộ Google Sheets &amp; Telegram</title>
   <style>
-   
 :root {
   --bg: #f5f6f8;
   --card: #ffffff;
@@ -829,7 +828,6 @@ input:checked + .slider:before {
     transition-duration: .01ms !important;
   }
 }
-
   </style>
 </head>
 <body>
@@ -1076,6 +1074,39 @@ input:checked + .slider:before {
       return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : dateStr;
     }
 
+    // Xử lý khoảng ngày áp dụng cho lịch học hằng tuần
+    function extractDateRange(note) {
+      const m = String(note || '').match(
+        /\[tu:(\d{4}-\d{2}-\d{2})\s+den:(\d{4}-\d{2}-\d{2})\]/i
+      );
+      return m ? { from: m[1], to: m[2] } : null;
+    }
+
+    function isInDateRange(note, dateStr) {
+      const range = extractDateRange(note);
+      if (!range) return true;
+      return dateStr >= range.from && dateStr <= range.to;
+    }
+
+    function cleanNoteText(note) {
+      return String(note || '')
+        .replace(/\s*\[tu:\d{4}-\d{2}-\d{2}\s+den:\d{4}-\d{2}-\d{2}\]/gi, '')
+        .trim();
+    }
+
+    function renderRangeBadge(note, todayDateStr) {
+      const range = extractDateRange(note);
+      if (!range) return '';
+      const rangeStr = `${formatDateVN(range.from)}–${formatDateVN(range.to)}`;
+      if (todayDateStr < range.from) {
+        return `<span class="badge b-soon">${rangeStr}</span>`;
+      }
+      if (todayDateStr > range.to) {
+        return `<span class="badge b-past">Đã kết thúc • ${rangeStr}</span>`;
+      }
+      return `<span class="badge b-weekly">${rangeStr}</span>`;
+    }
+
     function remindLabel(min) {
       const n = Number(min) || 0;
       if (n === 0) return 'Nhắc đúng giờ';
@@ -1184,11 +1215,14 @@ input:checked + .slider:before {
       renderOnce(today);
     }
 
-    function renderItemCard(it, extraBadgeHtml = '') {
+    function renderItemCard(it, extraBadgeHtml = '', todayDateStr = '') {
+      const refDate = todayDateStr || getVNNowParts().dateStr;
       const timeRange = it.end_time ? `<span>→ ${esc(it.end_time)}</span>` : '';
       const typeBadge = it.type === 'weekly'
         ? `<span class="badge b-weekly">${DAY_LABELS[it.day_or_date] || ''} • Hằng tuần</span>`
         : `<span class="badge b-once">${formatDateVN(it.day_or_date)} • 1 lần</span>`;
+      const rangeBadge = it.type === 'weekly' ? renderRangeBadge(it.note, refDate) : '';
+      const noteTxt = cleanNoteText(it.note);
       const idAttr = esc(it.id);
       return `
         <div class="card item-card ${it.active ? '' : 'inactive'}">
@@ -1198,9 +1232,10 @@ input:checked + .slider:before {
             <div class="badges">
               ${typeBadge}
               <span class="badge b-remind">${remindLabel(it.remind_min)}</span>
+              ${rangeBadge}
               ${extraBadgeHtml}
             </div>
-            ${it.note ? `<div class="item-note">${formatNote(it.note)}</div>` : ''}
+            ${noteTxt ? `<div class="item-note">${formatNote(noteTxt)}</div>` : ''}
           </div>
           <div class="item-actions">
             <label class="switch" title="Bật / Tắt nhắc nhở">
@@ -1216,7 +1251,10 @@ input:checked + .slider:before {
 
     function renderToday(today) {
       const list = items
-        .filter((it) => (it.type === 'weekly' && it.day_or_date === today.isoDay) || (it.type === 'once' && it.day_or_date === today.dateStr))
+        .filter((it) =>
+          (it.type === 'weekly' && it.day_or_date === today.isoDay && isInDateRange(it.note, today.dateStr)) ||
+          (it.type === 'once' && it.day_or_date === today.dateStr)
+        )
         .sort((a, b) => a.start_time.localeCompare(b.start_time));
       const box = document.getElementById('todayList');
       if (!list.length) {
@@ -1231,7 +1269,7 @@ input:checked + .slider:before {
         if (it.start_time < today.hm && (!it.end_time || it.end_time < today.hm)) {
           extra += '<span class="badge b-past">Đã qua giờ</span>';
         }
-        return renderItemCard(it, extra);
+        return renderItemCard(it, extra, today.dateStr);
       }).join('');
     }
 
@@ -1241,17 +1279,26 @@ input:checked + .slider:before {
       grid.innerHTML = days.map((d) => {
         const dayItems = items
           .filter((it) => it.type === 'weekly' && it.day_or_date === d)
-          .sort((a, b) => a.start_time.localeCompare(b.start_time));
+          .sort((a, b) => {
+            const t = a.start_time.localeCompare(b.start_time);
+            if (t !== 0) return t;
+            const ra = extractDateRange(a.note);
+            const rb = extractDateRange(b.note);
+            return (ra ? ra.from : '').localeCompare(rb ? rb.from : '');
+          });
         const body = dayItems.length
           ? dayItems.map((it) => {
               const idAttr = esc(it.id);
+              const rangeBadge = renderRangeBadge(it.note, today.dateStr);
+              const noteTxt = cleanNoteText(it.note);
               return `
                 <div class="mini-item ${it.active ? '' : 'inactive'}">
                   <div class="mini-top">
                     <span>${esc(it.title)}</span>
                     <span style="color:var(--primary); white-space:nowrap;">${esc(it.start_time)}${it.end_time ? '–' + esc(it.end_time) : ''}</span>
                   </div>
-                  <div class="mini-sub">${remindLabel(it.remind_min)}${it.note ? ' • ' + formatNote(it.note) : ''}</div>
+                  ${rangeBadge ? `<div class="badges" style="margin-top:6px;">${rangeBadge}</div>` : ''}
+                  <div class="mini-sub">${remindLabel(it.remind_min)}${noteTxt ? ' • ' + formatNote(noteTxt) : ''}</div>
                   <div class="mini-btns">
                     <label class="switch" style="transform:scale(0.85); transform-origin:left;">
                       <input type="checkbox" ${it.active ? 'checked' : ''} data-action="toggle" data-id="${idAttr}">
@@ -1295,7 +1342,7 @@ input:checked + .slider:before {
         if (it.last_sent && today && String(it.last_sent).startsWith(it.day_or_date + '|')) {
           extra += '<span class="badge b-remind">Đã nhắc</span>';
         }
-        return renderItemCard(it, extra);
+        return renderItemCard(it, extra, today.dateStr);
       }).join('');
     }
 
