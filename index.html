@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lịch Học & Lịch Trình — Đồng bộ Google Sheets & Telegram</title>
+  <title>Lịch Học &amp; Lịch Trình — Đồng bộ Google Sheets &amp; Telegram</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -58,7 +58,8 @@
     .banner {
       background: var(--amber-soft); color: var(--amber); border: 1px solid #f6dc90;
       padding: 10px 14px; border-radius: 12px; font-size: 13px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
     }
     .tabs {
       display: flex; gap: 6px; flex-wrap: wrap;
@@ -154,7 +155,6 @@
       font-size: 14px;
     }
 
-    /* Form & Modal */
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
     .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -165,6 +165,8 @@
     .field input:focus, .field select:focus, .field textarea:focus {
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.12);
     }
+    .pw-row { display: flex; gap: 8px; align-items: center; }
+    .pw-row input { flex: 1; }
     .seg {
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
       background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 14px;
@@ -205,7 +207,7 @@
   <div class="container">
     <header>
       <div class="brand">
-        <h1>📅 Lịch Học & Lịch Trình</h1>
+        <h1>📅 Lịch Học &amp; Lịch Trình</h1>
         <p id="todayLabel">Đang tải ngày hôm nay...</p>
       </div>
       <div class="header-actions">
@@ -215,7 +217,7 @@
     </header>
 
     <div class="banner" id="demoBanner" style="display:none;">
-      <span>Đang xem dữ liệu mẫu. Hãy nhập <b>Web App URL</b> và <b>API_KEY</b> để kết nối Google Sheets & Telegram thật.</span>
+      <span>Đang xem dữ liệu mẫu. Nhập <b>Web App URL</b> và <b>API_KEY</b> ở tab Cài đặt kết nối để đồng bộ Google Sheets &amp; Telegram thật.</span>
       <button class="btn btn-sm btn-primary" onclick="switchTab('settings')">Cài đặt ngay</button>
     </div>
 
@@ -231,38 +233,37 @@
       <div id="countText"></div>
     </div>
 
-    <!-- Tab Hôm nay -->
     <section class="panel active" id="panel-today">
       <div id="todayList"></div>
     </section>
 
-    <!-- Tab Thời khóa biểu tuần -->
     <section class="panel" id="panel-week">
       <div class="week-grid" id="weekGrid"></div>
     </section>
 
-    <!-- Tab Lịch trình 1 lần -->
     <section class="panel" id="panel-once">
       <div id="onceList"></div>
     </section>
 
-    <!-- Tab Cài đặt -->
     <section class="panel" id="panel-settings">
       <div class="card">
         <h3 style="margin:0 0 8px;">Kết nối Google Sheets (Apps Script Web App)</h3>
         <p style="margin:0 0 14px; font-size:13px; color:var(--muted);">
-          Thông tin này chỉ lưu cục bộ trong trình duyệt (<b>localStorage</b>) — không lưu vào code GitHub, nên người khác vào link GitHub Pages của bạn cũng không thể xem hay sửa lịch.
+          Thông tin kết nối chỉ lưu cục bộ trên trình duyệt này (<b>localStorage</b>) — không nằm trong code GitHub. Người khác mở link công khai sẽ chỉ thấy dữ liệu mẫu.
         </p>
         <div class="field">
-          <label>Google Apps Script Web App URL (kết thúc bằng /exec)</label>
-          <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec">
+          <label>Google Apps Script Web App URL (kết thúc bằng /exec, hoặc dán mã Deployment ID)</label>
+          <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec">
         </div>
         <div class="field">
-          <label>API_KEY (trùng với dòng API_KEY trong file Code.gs)</label>
-          <input type="password" id="cfgKey" placeholder="Nhập khóa bí mật của bạn">
+          <label>API_KEY (nhập nguyên gốc đúng với dòng API_KEY trong Code.gs)</label>
+          <div class="pw-row">
+            <input type="password" id="cfgKey" placeholder="Nhập khóa bí mật của bạn">
+            <button type="button" class="btn btn-sm" id="btnToggleKey" onclick="toggleKeyVisibility()">Hiện</button>
+          </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
-          <button class="btn btn-primary" onclick="saveSettings()">Lưu & Kết nối</button>
+          <button class="btn btn-primary" onclick="saveSettings()">Lưu &amp; Kết nối</button>
           <button class="btn" id="btnTestTele" onclick="testTelegram()">Gửi thử Telegram</button>
           <button class="btn" id="btnSendDigest" onclick="sendDigestNow()">Gửi lịch hôm nay qua Tele</button>
           <button class="btn btn-danger" onclick="clearSettings()">Xóa cấu hình trên máy này</button>
@@ -271,7 +272,6 @@
     </section>
   </div>
 
-  <!-- Modal Thêm / Sửa lịch -->
   <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
     <div class="modal">
       <h2 id="modalTitle">Thêm lịch mới</h2>
@@ -349,10 +349,22 @@
     const DAY_LABELS = { '1': 'Thứ 2', '2': 'Thứ 3', '3': 'Thứ 4', '4': 'Thứ 5', '5': 'Thứ 6', '6': 'Thứ 7', '7': 'Chủ nhật' };
     const STORE_KEY = 'litemail_schedule_cfg_v1';
 
+    // Để trống để an toàn trên repo GitHub công khai
+    const DEFAULT_URL = '';
+
     let items = [];
     let isDemo = false;
     let editingId = null;
     let formType = 'weekly';
+
+    function normalizeWebAppUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^AKfycb[A-Za-z0-9_-]{20,}$/.test(s)) {
+        return `https://script.google.com/macros/s/${s}/exec`;
+      }
+      return s;
+    }
 
     function getVNNowParts() {
       const parts = new Intl.DateTimeFormat('en-US', {
@@ -388,8 +400,13 @@
       }
     }
 
-    function hasConfig() {
+    function getActiveCreds() {
       const c = getConfig();
+      return { url: normalizeWebAppUrl(c.url || DEFAULT_URL), key: String(c.key || '').trim() };
+    }
+
+    function hasConfig() {
+      const c = getActiveCreds();
       return Boolean(c.url && c.key);
     }
 
@@ -398,15 +415,31 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+      el._t = setTimeout(() => el.classList.remove('show'), 3200);
     }
 
     function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function formatNote(note) {
-      return esc(note).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+      const raw = String(note || '');
+      const re = /https?:\/\/[^\s<>"')]+/g;
+      let out = '';
+      let last = 0;
+      let m;
+      while ((m = re.exec(raw)) !== null) {
+        out += esc(raw.slice(last, m.index));
+        const safeUrl = esc(m[0]);
+        out += `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>`;
+        last = re.lastIndex;
+      }
+      return out + esc(raw.slice(last));
     }
 
     function formatDateVN(dateStr) {
@@ -435,27 +468,44 @@
       document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${name}`));
     }
 
-    async function apiGet(action) {
-      const c = getConfig();
-      const url = `${c.url}?action=${encodeURIComponent(action)}&key=${encodeURIComponent(c.key)}&_t=${Date.now()}`;
-      const res = await fetch(url, { redirect: 'follow' });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Lỗi không rõ từ Apps Script.');
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('cfgKey');
+      const btn = document.getElementById('btnToggleKey');
+      const isPw = inp.type === 'password';
+      inp.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? 'Ẩn' : 'Hiện';
+    }
+
+    async function parseAppsScriptResponse(res) {
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error('Máy chủ không trả về JSON. Kiểm tra URL kết thúc bằng /exec và quyền truy cập Web App là "Bất kỳ ai (Anyone)".');
+      }
+      if (!data.ok) {
+        throw new Error(data.error || 'Lỗi không rõ từ Apps Script.');
+      }
       return data;
     }
 
+    async function apiGet(action) {
+      const c = getActiveCreds();
+      const url = `${c.url}?action=${encodeURIComponent(action)}&key=${encodeURIComponent(c.key)}&_t=${Date.now()}`;
+      const res = await fetch(url, { redirect: 'follow' });
+      return parseAppsScriptResponse(res);
+    }
+
     async function apiPost(payload) {
-      const c = getConfig();
-      // Gửi text/plain để tránh preflight OPTIONS (Apps Script không hỗ trợ CORS OPTIONS)
+      const c = getActiveCreds();
       const res = await fetch(c.url, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ ...payload, key: c.key })
       });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Lỗi khi ghi Google Sheets.');
-      return data;
+      return parseAppsScriptResponse(res);
     }
 
     async function loadData() {
@@ -468,7 +518,7 @@
         items = getDemoItems();
         demoBanner.style.display = 'flex';
         dot.className = 'dot demo';
-        connText.textContent = 'Chế độ xem thử (chưa nối Google Sheets)';
+        connText.textContent = 'Chế độ xem thử (chưa nhập Web App URL & API_KEY)';
         renderAll();
         return;
       }
@@ -502,7 +552,7 @@
 
       renderToday(today);
       renderWeek(today);
-      renderOnce();
+      renderOnce(today);
     }
 
     function renderItemCard(it, extraBadgeHtml = '') {
@@ -510,6 +560,7 @@
       const typeBadge = it.type === 'weekly'
         ? `<span class="badge b-weekly">${DAY_LABELS[it.day_or_date] || ''} • Hằng tuần</span>`
         : `<span class="badge b-once">${formatDateVN(it.day_or_date)} • 1 lần</span>`;
+      const idAttr = esc(it.id);
       return `
         <div class="card item-card ${it.active ? '' : 'inactive'}">
           <div class="item-time">${esc(it.start_time)}${timeRange}</div>
@@ -524,11 +575,11 @@
           </div>
           <div class="item-actions">
             <label class="switch" title="Bật / Tắt nhắc nhở">
-              <input type="checkbox" ${it.active ? 'checked' : ''} onchange="toggleActive('${esc(it.id)}', this.checked)">
+              <input type="checkbox" ${it.active ? 'checked' : ''} data-action="toggle" data-id="${idAttr}">
               <span class="slider"></span>
             </label>
-            <button class="btn btn-sm" onclick="openModal('${esc(it.id)}')">Sửa</button>
-            <button class="btn btn-sm btn-danger" onclick="deleteItem('${esc(it.id)}')">Xóa</button>
+            <button class="btn btn-sm" data-action="edit" data-id="${idAttr}">Sửa</button>
+            <button class="btn btn-sm btn-danger" data-action="delete" data-id="${idAttr}">Xóa</button>
           </div>
         </div>
       `;
@@ -544,9 +595,13 @@
         return;
       }
       box.innerHTML = list.map((it) => {
-        const extra = it.start_time < today.hm && (!it.end_time || it.end_time < today.hm)
-          ? '<span class="badge b-past">Đã qua giờ</span>'
-          : '';
+        let extra = '';
+        if (it.last_sent && String(it.last_sent).startsWith(today.dateStr + '|')) {
+          extra += '<span class="badge b-remind">Đã nhắc hôm nay</span>';
+        }
+        if (it.start_time < today.hm && (!it.end_time || it.end_time < today.hm)) {
+          extra += '<span class="badge b-past">Đã qua giờ</span>';
+        }
         return renderItemCard(it, extra);
       }).join('');
     }
@@ -559,29 +614,32 @@
           .filter((it) => it.type === 'weekly' && it.day_or_date === d)
           .sort((a, b) => a.start_time.localeCompare(b.start_time));
         const body = dayItems.length
-          ? dayItems.map((it) => `
-              <div class="mini-item ${it.active ? '' : 'inactive'}">
-                <div class="mini-top">
-                  <span>${esc(it.title)}</span>
-                  <span style="color:var(--primary); white-space:nowrap;">${esc(it.start_time)}${it.end_time ? '–' + esc(it.end_time) : ''}</span>
+          ? dayItems.map((it) => {
+              const idAttr = esc(it.id);
+              return `
+                <div class="mini-item ${it.active ? '' : 'inactive'}">
+                  <div class="mini-top">
+                    <span>${esc(it.title)}</span>
+                    <span style="color:var(--primary); white-space:nowrap;">${esc(it.start_time)}${it.end_time ? '–' + esc(it.end_time) : ''}</span>
+                  </div>
+                  <div class="mini-sub">${remindLabel(it.remind_min)}${it.note ? ' • ' + formatNote(it.note) : ''}</div>
+                  <div class="mini-btns">
+                    <label class="switch" style="transform:scale(0.85); transform-origin:left;">
+                      <input type="checkbox" ${it.active ? 'checked' : ''} data-action="toggle" data-id="${idAttr}">
+                      <span class="slider"></span>
+                    </label>
+                    <button class="btn btn-sm" data-action="edit" data-id="${idAttr}">Sửa</button>
+                    <button class="btn btn-sm btn-danger" data-action="delete" data-id="${idAttr}">Xóa</button>
+                  </div>
                 </div>
-                <div class="mini-sub">${remindLabel(it.remind_min)}${it.note ? ' • ' + formatNote(it.note) : ''}</div>
-                <div class="mini-btns">
-                  <label class="switch" style="transform:scale(0.85); transform-origin:left;">
-                    <input type="checkbox" ${it.active ? 'checked' : ''} onchange="toggleActive('${esc(it.id)}', this.checked)">
-                    <span class="slider"></span>
-                  </label>
-                  <button class="btn btn-sm" onclick="openModal('${esc(it.id)}')">Sửa</button>
-                  <button class="btn btn-sm btn-danger" onclick="deleteItem('${esc(it.id)}')">Xóa</button>
-                </div>
-              </div>
-            `).join('')
+              `;
+            }).join('')
           : `<div style="font-size:12px; color:var(--muted); padding:10px 2px;">Trống</div>`;
         return `
           <div class="day-col ${d === today.isoDay ? 'today' : ''}">
             <div class="day-hdr">
               <h3>${DAY_LABELS[d]}${d === today.isoDay ? ' • Hôm nay' : ''}</h3>
-              <button class="btn btn-sm" onclick="openModal(null, 'weekly', '${d}')">＋</button>
+              <button class="btn btn-sm" data-action="add-day" data-day="${d}">＋</button>
             </div>
             ${body}
           </div>
@@ -589,7 +647,7 @@
       }).join('');
     }
 
-    function renderOnce() {
+    function renderOnce(today) {
       const list = items
         .filter((it) => it.type === 'once')
         .sort((a, b) => (a.day_or_date + ' ' + a.start_time).localeCompare(b.day_or_date + ' ' + b.start_time));
@@ -605,6 +663,9 @@
         else if (diff === 1) extra = '<span class="badge b-soon">Ngày mai</span>';
         else if (diff > 1) extra = `<span class="badge b-remind">Còn ${diff} ngày</span>`;
         else if (diff < 0) extra = '<span class="badge b-past">Đã qua</span>';
+        if (it.last_sent && today && String(it.last_sent).startsWith(it.day_or_date + '|')) {
+          extra += '<span class="badge b-remind">Đã nhắc</span>';
+        }
         return renderItemCard(it, extra);
       }).join('');
     }
@@ -734,12 +795,16 @@
     }
 
     function saveSettings() {
-      const url = document.getElementById('cfgUrl').value.trim();
+      const url = normalizeWebAppUrl(document.getElementById('cfgUrl').value);
       const key = document.getElementById('cfgKey').value.trim();
       if (!url || !url.startsWith('https://script.google.com/')) {
-        return toast('URL Web App phải bắt đầu bằng https://script.google.com/');
+        return toast('URL Web App phải bắt đầu bằng https://script.google.com/ (hoặc dán mã AKfycb...).');
+      }
+      if (!url.endsWith('/exec')) {
+        return toast('URL triển khai đúng phải kết thúc bằng /exec.');
       }
       if (!key) return toast('Hãy nhập API_KEY khớp với Code.gs.');
+      document.getElementById('cfgUrl').value = url;
       localStorage.setItem(STORE_KEY, JSON.stringify({ url, key }));
       toast('Đã lưu cấu hình! Đang tải lịch...');
       loadData();
@@ -748,14 +813,14 @@
     function clearSettings() {
       if (!confirm('Xóa cấu hình kết nối khỏi trình duyệt này? (Không xóa dữ liệu trong Google Sheets.)')) return;
       localStorage.removeItem(STORE_KEY);
-      document.getElementById('cfgUrl').value = '';
+      document.getElementById('cfgUrl').value = DEFAULT_URL;
       document.getElementById('cfgKey').value = '';
       loadData();
       toast('Đã xóa cấu hình cục bộ.');
     }
 
     async function testTelegram() {
-      if (!hasConfig()) return toast('Lưu URL và API_KEY trước khi gửi thử.');
+      if (!hasConfig()) return toast('Nhập đủ Web App URL, API_KEY và bấm Lưu & Kết nối trước.');
       const btn = document.getElementById('btnTestTele');
       btn.disabled = true;
       try {
@@ -769,7 +834,7 @@
     }
 
     async function sendDigestNow() {
-      if (!hasConfig()) return toast('Lưu URL và API_KEY trước.');
+      if (!hasConfig()) return toast('Nhập đủ Web App URL, API_KEY và bấm Lưu & Kết nối trước.');
       const btn = document.getElementById('btnSendDigest');
       btn.disabled = true;
       try {
@@ -782,9 +847,28 @@
       }
     }
 
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'edit') openModal(btn.dataset.id);
+      else if (action === 'delete') deleteItem(btn.dataset.id);
+      else if (action === 'add-day') openModal(null, 'weekly', btn.dataset.day);
+    });
+
+    document.addEventListener('change', (e) => {
+      const inp = e.target.closest('input[data-action="toggle"]');
+      if (!inp) return;
+      toggleActive(inp.dataset.id, inp.checked);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
     (function init() {
       const c = getConfig();
-      if (c.url) document.getElementById('cfgUrl').value = c.url;
+      document.getElementById('cfgUrl').value = c.url || DEFAULT_URL;
       if (c.key) document.getElementById('cfgKey').value = c.key;
       loadData();
     })();
