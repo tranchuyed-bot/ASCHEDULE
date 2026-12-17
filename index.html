@@ -3,131 +3,1098 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#033c73">
+  <meta name="theme-color" content="#ffffff">
   <meta name="referrer" content="no-referrer">
   <title>Lịch Học &amp; Lịch Trình — Đồng bộ Google Sheets &amp; Telegram</title>
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #111827;
+      --text-2: #374151;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --err: #b91c1c;
+      --err-soft: #fef2f2;
+      --err-border: #fecaca;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.92em;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 16px 48px;
+    }
+
+    /* HEADER */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .topbar-title h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-meta {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+    .dot.ok { background: #16a34a; }
+    .dot.demo { background: #d97706; }
+    .dot.warn { background: #ea580c; }
+    .dot.err { background: #dc2626; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* BUTTONS */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn-danger { background: var(--surface); color: var(--err); border-color: var(--err-border); }
+    .btn-danger:hover:not(:disabled) { background: var(--err-soft); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-xs { padding: 3px 7px; font-size: 11.5px; }
+
+    /* BANNERS */
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--warn-border);
+      background: var(--warn-soft);
+      color: var(--warn);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .banner.show { display: flex; }
+    .banner.err {
+      border-color: var(--err-border);
+      background: var(--err-soft);
+      color: var(--err);
+    }
+
+    /* SUMMARY STATS */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      margin-bottom: -1px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* PANELS & CARDS */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .box-head {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .box-head h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .box-body { padding: 14px 16px; }
+
+    /* LIST ITEMS */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-row {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .item-row:hover { background: var(--surface-alt); }
+    .item-row.inactive { opacity: 0.52; }
+
+    .item-time {
+      min-width: 72px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 5px 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      flex-shrink: 0;
+      line-height: 1.25;
+    }
+    .item-time span {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .item-main { flex: 1; min-width: 0; }
+    .item-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .item-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .item-title {
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .item-meta {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .item-note {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      word-break: break-word;
+    }
+    .item-note a, .modal-body a, table.data-table a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .item-note a:hover, .modal-body a:hover, table.data-table a:hover { text-decoration: underline; }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* TAGS / BADGES */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #f3f4f6;
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .tag-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .tag-green { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+    .tag-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .tag-amber { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .tag-purple { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+
+    /* JUMP BAR */
+    .jump-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #bfdbfe;
+      background: var(--accent-soft);
+      color: #1e40af;
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* WEEK BAR & TIMETABLE */
+    .week-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .week-bar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .week-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .inline-input {
+      padding: 5px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .seg-sm {
+      display: inline-flex;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .seg-sm button {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .seg-sm button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .week-pills-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .week-pills-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .week-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 4px;
+    }
+    .week-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 6px;
+      padding: 4px 2px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 11px;
+      color: var(--text);
+    }
+    .week-pill:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .week-pill.peak:not(.active) { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+    .week-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .week-pill .wp-num { font-weight: 700; display: block; }
+    .week-pill .wp-cnt { font-size: 10px; opacity: 0.85; }
+
+    .tt-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.tt {
+      width: 100%;
+      min-width: 860px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.tt th {
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 9px 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    table.tt th:last-child, table.tt td:last-child { border-right: none; }
+    table.tt th:first-child { width: 96px; }
+    table.tt th.is-today { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+    table.tt th .th-top { display: flex; align-items: center; justify-content: center; gap: 5px; }
+    table.tt th .th-date { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+    table.tt th.is-today .th-date { color: var(--accent); }
+    table.tt th .th-add {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-2);
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    table.tt th .th-add:hover { border-color: var(--accent); color: var(--accent); }
+
+    table.tt td {
+      vertical-align: top;
+      padding: 7px 6px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    table.tt tr:last-child td { border-bottom: none; }
+    table.tt td.col-today { background: #fafcff; }
+    table.tt td.slot-col {
+      background: var(--surface-alt);
+      text-align: center;
+      vertical-align: middle;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    table.tt td.slot-col small { display: block; font-weight: 500; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+
+    .empty-slot {
+      color: #d1d5db;
+      font-size: 12px;
+      text-align: center;
+      padding: 20px 4px;
+    }
+
+    .cls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 7px 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .cls-card:last-child { margin-bottom: 0; }
+    .cls-card:hover { background: var(--surface-alt); }
+    .cls-card.inactive { opacity: 0.48; }
+    .cls-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 2px; }
+    .cls-code { font-family: var(--mono); font-weight: 700; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cls-name { font-weight: 600; font-size: 12px; line-height: 1.3; margin-bottom: 3px; word-break: break-word; }
+    .cls-meta { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 1px; word-break: break-word; }
+
+    /* DATA TABLE (ONCE) */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .search-input {
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      min-width: 190px;
+      background: var(--surface);
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-2);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 760px;
+    }
+    table.data-table th {
+      background: var(--surface-alt);
+      color: var(--text-2);
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: middle;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table tr:hover td { background: var(--surface-alt); }
+    table.data-table tr.row-inactive td { opacity: 0.5; }
+    table.data-table tr.row-past .once-title { color: var(--muted); }
+    .mono { font-family: var(--mono); font-weight: 600; }
+
+    /* SWITCH */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #d1d5db;
+      border-radius: 999px;
+      transition: 0.16s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.16s;
+    }
+    input:checked + .slider { background: var(--accent); }
+    input:checked + .slider::before { transform: translateX(14px); }
+    input:disabled + .slider { opacity: 0.5; cursor: wait; }
+
+    /* EMPTY STATE */
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 32px 16px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* FORMS & SETTINGS */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 13.5px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .field textarea { resize: vertical; }
+    .hint { font-size: 11.5px; color: var(--muted); }
+    .hint.ok { color: var(--ok); font-weight: 600; }
+    .hint.warn { color: var(--warn); font-weight: 600; }
+
+    .range-preview {
+      display: none;
+      margin: -4px 0 12px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .range-preview.show { display: block; }
+    .range-preview.ok { background: var(--ok-soft); border: 1px solid var(--ok-border); color: var(--ok); }
+    .range-preview.warn { background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); }
+
+    .pw-row { display: flex; gap: 6px; }
+    .pw-row input { flex: 1; }
+
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 7px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .info-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #bfdbfe;
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+    .info-box.ok { border-color: var(--ok-border); background: var(--ok-soft); color: var(--ok); }
+    .info-box.err { border-color: var(--err-border); background: var(--err-soft); color: var(--err); }
+
+    .divider { height: 1px; background: var(--border); margin: 18px 0 14px; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 900;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 540px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.16);
+    }
+    .modal.modal-wide { max-width: 780px; }
+
+    .modal-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .modal-close {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-2);
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .modal-close:hover { background: #f3f4f6; }
+
+    .modal-body {
+      padding: 16px;
+      max-height: 74vh;
+      max-height: 74dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-size: 13.5px;
+    }
+
+    .modal-foot {
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .dates-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .date-chip {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 11.5px;
+      font-family: var(--mono);
+    }
+    .date-chip.is-today { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+    /* IMPORT ICS */
+    .drop-zone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 20px 14px;
+      text-align: center;
+      background: var(--surface-alt);
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .drop-zone strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+    .drop-zone span { font-size: 12px; color: var(--muted); }
+
+    .import-summary {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .import-summary.show { display: block; }
+
+    .import-controls {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .import-controls.show { display: flex; }
+
+    .import-preview-wrap {
+      display: none;
+      max-height: 300px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .import-preview-wrap.show { display: block; }
+
+    table.import-table {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.import-table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      color: var(--text-2);
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      z-index: 1;
+      white-space: nowrap;
+    }
+    table.import-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: top;
+    }
+    table.import-table tr.is-dup td { opacity: 0.6; background: var(--warn-soft); }
+
+    .import-progress {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid #bfdbfe;
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      font-size: 12.5px;
+    }
+    .import-progress.show { display: block; }
+    .progress-track {
+      height: 6px;
+      background: #dbeafe;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate(-50%, 10px);
+      max-width: min(92vw, 460px);
+      background: #111827;
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 1000;
+      text-align: center;
+    }
+    .toast.ok { background: var(--ok); }
+    .toast.err { background: var(--err); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* RESPONSIVE */
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .actions { width: 100%; }
+      .actions .btn { flex: 1 1 auto; }
+      .item-row { flex-wrap: wrap; gap: 8px; }
+      .item-actions { width: 100%; justify-content: flex-end; padding-top: 7px; border-top: 1px solid #f3f4f6; }
+      .form-grid, .detail-grid { grid-template-columns: 1fr; }
+      .field input, .field select, .field textarea, .search-input, .inline-input { font-size: 16px; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      body { background: #fff; }
+      .actions, .tabs, .banner, .week-bar, .item-actions, .jump-bar, .switch, .th-add, .modal-backdrop, .toast, #panel-settings, .filter-row { display: none !important; }
+      .panel.active { display: block !important; }
+      .container { max-width: 100%; padding: 0; }
+      .topbar, .box, .stat, .tt-wrap { border-color: #d1d5db; }
+      .tt-wrap, .table-wrap { overflow: visible !important; }
+      table.tt, table.data-table { min-width: 0 !important; font-size: 10.5px; }
+      table.tt th:first-child { width: 72px; }
+      .cls-card, .stat, .box { break-inside: avoid; }
+    }
+  </style>
 </head>
 <body>
   <div class="container">
-    <header class="hero">
-      <div>
-        <h1>📅 Lịch Học &amp; Lịch Trình Cá Nhân</h1>
-        <p>
-          <span id="todayLabel">Đang tải ngày hôm nay...</span>
-          <span class="conn-pill"><span class="dot" id="connDot"></span><span id="connText">Chưa kết nối</span></span>
-        </p>
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Lịch Học &amp; Lịch Trình</h1>
+        <div class="topbar-meta">
+          <span id="todayLabel">Đang tải ngày...</span>
+          <span class="status-pill"><span class="dot" id="connDot"></span><span id="connText">Chưa kết nối</span></span>
+        </div>
       </div>
-      <div class="hero-actions">
-        <button type="button" class="btn btn-primary" data-ui="open-add">＋ Thêm lịch</button>
-        <button type="button" class="btn btn-ghost" id="btnRefresh" data-ui="refresh">↻ Làm mới</button>
-        <button type="button" class="btn btn-ghost" data-ui="export-ics">⬇️ Tải .ics</button>
-        <button type="button" class="btn btn-ghost" data-ui="print">🖨️ In / PDF</button>
-        <button type="button" class="btn btn-ghost" id="btnImportIcs">📥 Nhập .ics</button>
-        <input type="file" id="icsFileInput" accept=".ics,text/calendar" style="display:none;" aria-label="Chọn file .ics">
+      <div class="actions">
+        <button type="button" class="btn btn-primary" data-ui="open-add">+ Thêm lịch</button>
+        <button type="button" class="btn btn-outline" id="btnRefresh" data-ui="refresh">Làm mới</button>
+        <button type="button" class="btn btn-outline" data-ui="import-ics">Nhập .ics</button>
+        <button type="button" class="btn btn-outline" data-ui="export-ics">Xuất .ics</button>
+        <button type="button" class="btn btn-outline" data-ui="print">In / PDF</button>
       </div>
     </header>
 
     <div class="banner" id="demoBanner">
-      <span>Đang xem <b>dữ liệu mẫu</b>. Nhập <b>Web App URL</b> và <b>API_KEY</b> ở tab Cài đặt kết nối để đồng bộ Google Sheets &amp; Telegram thật.</span>
-      <button type="button" class="btn btn-sm btn-navy" data-ui="goto-settings">Cài đặt ngay</button>
+      <span>Đang xem <b>dữ liệu mẫu</b>. Cấu hình Web App URL và API_KEY trong mục Cài đặt để đồng bộ Google Sheets &amp; Telegram.</span>
+      <button type="button" class="btn btn-sm btn-outline" data-ui="goto-settings">Mở Cài đặt</button>
     </div>
 
     <div class="banner err" id="syncErrorBanner">
       <span id="syncErrorText">Không thể đồng bộ Google Sheets.</span>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-sm btn-navy" data-ui="refresh">↻ Thử lại</button>
-        <button type="button" class="btn btn-sm btn-outline" data-ui="goto-settings">Kiểm tra cài đặt</button>
+        <button type="button" class="btn btn-sm btn-outline" data-ui="refresh">Thử lại</button>
+        <button type="button" class="btn btn-sm btn-outline" data-ui="goto-settings">Cài đặt</button>
         <button type="button" class="btn btn-sm btn-outline" data-ui="dismiss-err">Ẩn</button>
       </div>
     </div>
 
-    <section class="stats-grid" aria-label="Tổng quan nhanh">
-      <div class="stat-card">
-        <div class="stat-label">Lịch hôm nay</div>
+    <section class="stats" aria-label="Tóm tắt">
+      <div class="stat">
+        <div class="stat-label">Hôm nay</div>
         <div class="stat-value" id="statToday">0 mục</div>
-        <div class="stat-sub" id="statTodaySub">Đang kiểm tra...</div>
+        <div class="stat-sub" id="statTodaySub">—</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Tổng lịch đồng bộ</div>
-        <div class="stat-value stat-ok" id="statTotal">0 lịch</div>
-        <div class="stat-sub" id="statTotalSub">0 đang bật nhắc Telegram</div>
+      <div class="stat">
+        <div class="stat-label">Tổng lịch</div>
+        <div class="stat-value" id="statTotal">0 lịch</div>
+        <div class="stat-sub" id="statTotalSub">0 đang bật nhắc</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Khung học kỳ (lịch tuần)</div>
+      <div class="stat">
+        <div class="stat-label">Khung học kỳ</div>
         <div class="stat-value" id="statSemester">—</div>
         <div class="stat-sub" id="statSemesterSub">Chưa có khoảng ngày</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Lịch trình 1 lần sắp tới</div>
+      <div class="stat">
+        <div class="stat-label">Lịch 1 lần sắp tới</div>
         <div class="stat-value" id="statOnce">0 mốc</div>
         <div class="stat-sub" id="statOnceSub">—</div>
       </div>
     </section>
 
-    <div class="toolbar">
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="today">📍 Hôm nay</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="week">🗓️ Thời khóa biểu tuần</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="once">📋 Lịch trình 1 lần</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="settings">⚙️ Cài đặt kết nối</button>
-      </div>
-      <div class="work-toggle-box">
-        <label class="toggle-wrap" title="Hiện cảnh báo nếu có buổi học trùng ca làm chiều Thứ 4, Thứ 6, Thứ 7 (13:00–17:30)">
-          <input type="checkbox" id="toggleWork">
-          <span>Soi trùng ca làm chiều (T4, T6, T7)</span>
-        </label>
-        <span class="work-count-pill" id="workCountPill"></span>
-      </div>
-    </div>
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="today">Hôm nay</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="week">Lịch tuần</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="once">Lịch 1 lần</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="settings">Cài đặt</button>
+    </nav>
 
-    <!-- PANEL 1: TODAY -->
+    <!-- TAB 1: HÔM NAY -->
     <section class="panel active" id="panel-today" role="tabpanel">
-      <div class="card-box">
-        <div class="card-head">
-          <h2 id="todayHeadTitle">📍 Lịch hôm nay</h2>
-          <span class="badge badge-muted" id="todayCountBadge">0 mục</span>
+      <div class="box">
+        <div class="box-head">
+          <h2 id="todayHeadTitle">Lịch hôm nay</h2>
+          <span class="tag" id="todayCountBadge">0 mục</span>
         </div>
-        <div class="card-body">
+        <div class="box-body">
           <div id="todayList"></div>
           <div id="hkJumpWrap"></div>
         </div>
       </div>
 
-      <div class="card-box">
-        <div class="card-head">
-          <h2>⏭️ Sắp tới trong 14 ngày tới</h2>
-          <span class="badge badge-muted" id="upcomingCountBadge">0 mục</span>
+      <div class="box">
+        <div class="box-head">
+          <h2>14 ngày sắp tới</h2>
+          <span class="tag" id="upcomingCountBadge">0 mục</span>
         </div>
-        <div class="card-body">
+        <div class="box-body">
           <div id="upcomingList"></div>
         </div>
       </div>
     </section>
 
-    <!-- PANEL 2: WEEK TIMETABLE -->
+    <!-- TAB 2: LỊCH TUẦN -->
     <section class="panel" id="panel-week" role="tabpanel">
       <div class="week-bar">
         <div class="week-bar-top">
           <div class="week-nav" id="weekControlsSpecific">
-            <button type="button" class="btn btn-outline btn-sm" id="btnPrevWeek">◀ Tuần trước</button>
-            <input type="date" id="weekDatePicker" class="date-jump" title="Nhảy tới tuần chứa ngày này">
-            <button type="button" class="btn btn-outline btn-sm" id="btnNextWeek">Tuần sau ▶</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPrevWeek">← Tuần trước</button>
+            <input type="date" id="weekDatePicker" class="inline-input" title="Chọn ngày để nhảy tới tuần tương ứng">
+            <button type="button" class="btn btn-outline btn-sm" id="btnNextWeek">Tuần sau →</button>
             <button type="button" class="btn btn-outline btn-sm" id="btnJumpToday">Tuần này</button>
-            <select id="weekSelect" class="week-select" style="display:none;"></select>
+            <select id="weekSelect" class="inline-input" style="display:none;"></select>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span id="weekSummary" style="font-size:13px;font-weight:700;color:var(--navy);"></span>
+            <span id="weekSummary" style="font-size:12.5px;font-weight:600;color:var(--text-2);"></span>
             <div class="seg-sm">
-              <button type="button" id="weekModeSpecific" class="active">Xem từng tuần</button>
-              <button type="button" id="weekModeOverview">Tổng quan cả kỳ</button>
+              <button type="button" id="weekModeSpecific" class="active">Từng tuần</button>
+              <button type="button" id="weekModeOverview">Cả kỳ</button>
             </div>
           </div>
         </div>
         <div class="week-pills-wrap" id="weekSemWrap" style="display:none;">
           <div class="week-pills-label">
-            <span id="weekSemLabel">Nhảy nhanh tuần học kỳ:</span>
-            <span style="font-weight:600;">Màu cam = tuần cao điểm</span>
+            <span id="weekSemLabel">Chọn nhanh tuần học kỳ:</span>
+            <span>Nền vàng = tuần nhiều buổi</span>
           </div>
           <div class="week-pills" id="weekPills"></div>
         </div>
@@ -141,31 +1108,31 @@
       </div>
     </section>
 
-    <!-- PANEL 3: ONCE -->
+    <!-- TAB 3: LỊCH 1 LẦN -->
     <section class="panel" id="panel-once" role="tabpanel">
-      <div class="card-box">
-        <div class="card-head">
-          <h2>📋 Lịch trình / lịch thi / deadline 1 lần</h2>
+      <div class="box">
+        <div class="box-head">
+          <h2>Lịch trình / lịch thi / hạn chót 1 lần</h2>
           <div class="filter-row">
-            <input type="text" id="onceSearch" class="search-input" placeholder="Tìm tên, ngày hoặc ghi chú..." autocomplete="off">
-            <button type="button" class="chip-filter active" data-filter="all">Tất cả</button>
-            <button type="button" class="chip-filter" data-filter="upcoming">Sắp tới</button>
-            <button type="button" class="chip-filter" data-filter="past">Đã qua</button>
-            <button type="button" class="chip-filter" data-filter="active">Đang bật</button>
-            <button type="button" class="btn btn-navy btn-sm" data-ui="open-add-once">＋ Thêm 1 lần</button>
+            <input type="text" id="onceSearch" class="search-input" placeholder="Tìm tên, ngày, ghi chú..." autocomplete="off">
+            <button type="button" class="chip active" data-filter="all">Tất cả</button>
+            <button type="button" class="chip" data-filter="upcoming">Sắp tới</button>
+            <button type="button" class="chip" data-filter="past">Đã qua</button>
+            <button type="button" class="chip" data-filter="active">Đang bật</button>
+            <button type="button" class="btn btn-primary btn-sm" data-ui="open-add-once">+ Thêm 1 lần</button>
           </div>
         </div>
-        <div class="data-table-wrap">
+        <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width:112px;">Ngày</th>
-                <th style="width:112px;">Giờ</th>
-                <th>Nội dung &amp; Ghi chú</th>
-                <th style="width:130px;">Trạng thái</th>
-                <th style="width:120px;">Nhắc Telegram</th>
-                <th style="width:66px;text-align:center;">Bật</th>
-                <th style="width:120px;text-align:right;">Thao tác</th>
+                <th style="width:108px;">Ngày</th>
+                <th style="width:108px;">Giờ</th>
+                <th>Nội dung &amp; ghi chú</th>
+                <th style="width:136px;">Trạng thái</th>
+                <th style="width:110px;">Nhắc Telegram</th>
+                <th style="width:58px;text-align:center;">Bật</th>
+                <th style="width:108px;text-align:right;">Thao tác</th>
               </tr>
             </thead>
             <tbody id="onceTbody"></tbody>
@@ -174,45 +1141,48 @@
       </div>
     </section>
 
-    <!-- PANEL 4: SETTINGS -->
+    <!-- TAB 4: CÀI ĐẶT -->
     <section class="panel" id="panel-settings" role="tabpanel">
-      <div class="card-box">
-        <div class="card-head">
-          <h2>⚙️ Kết nối Google Sheets (Apps Script Web App)</h2>
+      <div class="box">
+        <div class="box-head">
+          <h2>Kết nối Google Sheets (Apps Script Web App)</h2>
         </div>
-        <div class="card-body">
+        <div class="box-body">
           <div class="info-box" id="settingsConnInfo">
-            Thông tin kết nối chỉ lưu cục bộ trên trình duyệt này (<b>localStorage</b>) — không nằm trong code GitHub. Người khác mở link công khai sẽ chỉ thấy dữ liệu mẫu.
+            Cấu hình chỉ lưu trong trình duyệt này (<b>localStorage</b>). Người khác mở trang công khai sẽ chỉ thấy dữ liệu mẫu.
           </div>
+
           <div class="field">
-            <label for="cfgUrl">Google Apps Script Web App URL (kết thúc bằng /exec, hoặc dán mã Deployment ID)</label>
+            <label for="cfgUrl">Web App URL (kết thúc bằng /exec) hoặc Deployment ID</label>
             <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
-            <span class="field-hint" id="cfgUrlHint">Hỗ trợ dán link <code>/exec</code> hoặc mã <code>AKfycb...</code> (tự động ghép URL).</span>
+            <span class="hint" id="cfgUrlHint">Hỗ trợ dán link <code>/exec</code> hoặc mã <code>AKfycb...</code>.</span>
           </div>
+
           <div class="field">
-            <label for="cfgKey">API_KEY (nhập nguyên gốc đúng với dòng API_KEY trong Code.gs)</label>
+            <label for="cfgKey">API_KEY (khớp với Code.gs)</label>
             <div class="pw-row">
-              <input type="password" id="cfgKey" placeholder="Nhập khóa bí mật của bạn" autocomplete="off" spellcheck="false">
+              <input type="password" id="cfgKey" placeholder="Nhập khóa bí mật" autocomplete="off" spellcheck="false">
               <button type="button" class="btn btn-outline btn-sm" id="btnToggleKey" data-ui="toggle-key">Hiện</button>
             </div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-            <button type="button" class="btn btn-navy" id="btnSaveSettings" data-ui="save-settings">💾 Lưu &amp; Kết nối</button>
-            <button type="button" class="btn btn-outline" id="btnPing" data-ui="ping">🔌 Kiểm tra nhanh (Ping)</button>
-            <button type="button" class="btn btn-outline" id="btnTestTele" data-ui="test-tele">✈️ Gửi thử Telegram</button>
-            <button type="button" class="btn btn-outline" id="btnSendDigest" data-ui="send-digest">📨 Gửi lịch hôm nay qua Tele</button>
-            <button type="button" class="btn btn-danger" data-ui="clear-settings">Xóa cấu hình trên máy này</button>
+
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="btn btn-primary" data-ui="save-settings">Lưu &amp; kết nối</button>
+            <button type="button" class="btn btn-outline" id="btnPing" data-ui="ping">Kiểm tra (Ping)</button>
+            <button type="button" class="btn btn-outline" id="btnTestTele" data-ui="test-tele">Gửi thử Telegram</button>
+            <button type="button" class="btn btn-outline" id="btnSendDigest" data-ui="send-digest">Gửi lịch hôm nay</button>
+            <button type="button" class="btn btn-danger" data-ui="clear-settings">Xóa cấu hình máy này</button>
           </div>
 
-          <div class="settings-divider"></div>
-          <h3 style="margin:0 0 8px;font-size:14px;color:var(--navy);">💾 Sao lưu dữ liệu &amp; Bộ nhớ đệm</h3>
-          <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);" id="cacheInfoText">
-            Dữ liệu đồng bộ được lưu tạm trên máy để mở xem nhanh cả khi mạng yếu (không lưu API_KEY trong bản sao lưu).
-          </p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button type="button" class="btn btn-outline btn-sm" data-ui="export-json">⬇️ Tải sao lưu (.json)</button>
-            <button type="button" class="btn btn-outline btn-sm" data-ui="export-ics">📅 Xuất file lịch (.ics)</button>
-            <button type="button" class="btn btn-outline btn-sm" data-ui="clear-cache">🧹 Xóa bản lưu tạm</button>
+          <div class="divider"></div>
+
+          <h3 style="margin:0 0 6px;font-size:14px;">Nhập / Xuất dữ liệu &amp; bộ nhớ đệm</h3>
+          <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted);" id="cacheInfoText"></p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="btn btn-outline btn-sm" data-ui="import-ics">Nhập file .ics</button>
+            <button type="button" class="btn btn-outline btn-sm" data-ui="export-ics">Xuất file .ics</button>
+            <button type="button" class="btn btn-outline btn-sm" data-ui="export-json">Sao lưu .json</button>
+            <button type="button" class="btn btn-outline btn-sm" data-ui="clear-cache">Xóa bản lưu tạm</button>
           </div>
         </div>
       </div>
@@ -222,7 +1192,7 @@
   <!-- DETAIL MODAL -->
   <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="modal">
-      <div class="modal-head" id="detailHead">
+      <div class="modal-head">
         <h3 id="detailTitle">Chi tiết lịch</h3>
         <button type="button" class="modal-close" data-ui="close-detail" aria-label="Đóng">×</button>
       </div>
@@ -231,7 +1201,7 @@
     </div>
   </div>
 
-  <!-- ADD / EDIT FORM MODAL -->
+  <!-- ADD / EDIT MODAL -->
   <div class="modal-backdrop" id="formModal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
     <div class="modal">
       <div class="modal-head">
@@ -240,8 +1210,8 @@
       </div>
       <div class="modal-body">
         <div class="seg">
-          <button type="button" id="segWeekly" class="active" data-ui="type-weekly">Lịch học hằng tuần</button>
-          <button type="button" id="segOnce" data-ui="type-once">Lịch trình 1 lần</button>
+          <button type="button" id="segWeekly" class="active" data-ui="type-weekly">Lịch hằng tuần</button>
+          <button type="button" id="segOnce" data-ui="type-once">Lịch 1 lần</button>
         </div>
 
         <div class="field" id="grpDay">
@@ -259,7 +1229,7 @@
 
         <div id="grpRange" class="form-grid">
           <div class="field">
-            <label for="fFrom">Áp dụng từ ngày (tùy chọn)</label>
+            <label for="fFrom">Từ ngày (tùy chọn)</label>
             <input type="date" id="fFrom">
           </div>
           <div class="field">
@@ -286,12 +1256,12 @@
         </div>
 
         <div class="field">
-          <label for="fTitle">Tên môn học / Lịch trình *</label>
-          <input type="text" id="fTitle" placeholder="VD: Giải tích 2 (BAS1204), Thi cuối kỳ, Họp nhóm..." maxlength="200">
+          <label for="fTitle">Tên môn học / lịch trình *</label>
+          <input type="text" id="fTitle" placeholder="VD: Giải tích 2 (BAS1204), Thi cuối kỳ..." maxlength="200">
         </div>
 
         <div class="field">
-          <label for="fRemind">Nhắc qua Telegram trước</label>
+          <label for="fRemind">Nhắc Telegram trước</label>
           <select id="fRemind">
             <option value="0">Đúng giờ (0 phút)</option>
             <option value="5">Trước 5 phút</option>
@@ -304,24 +1274,2492 @@
         </div>
 
         <div class="field">
-          <label for="fNote">Ghi chú (phòng học, nhóm/lớp, link Meet/Zoom...)</label>
+          <label for="fNote">Ghi chú (phòng học, lớp, link Meet/Zoom...)</label>
           <textarea id="fNote" rows="2" placeholder="VD: Phòng: 2A27 hoặc https://meet.google.com/..."></textarea>
-          <span class="field-hint" id="rangeHint">Nếu nhập "Từ ngày – Đến ngày", hệ thống tự gắn thẻ lọc <code>[tu:... den:...]</code> cho bot Telegram.</span>
+          <span class="hint" id="rangeHint">Nếu nhập "Từ ngày – Đến ngày", hệ thống tự gắn thẻ <code>[tu:... den:...]</code> cho bot Telegram.</span>
         </div>
 
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
-          <input type="checkbox" id="fActive" checked style="width:17px;height:17px;"> Bật nhắc nhở Telegram cho lịch này
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;cursor:pointer;">
+          <input type="checkbox" id="fActive" checked style="width:16px;height:16px;"> Bật nhắc nhở Telegram
         </label>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-outline" data-ui="close-form">Hủy</button>
-        <button type="button" class="btn btn-navy" id="btnSaveItem" data-ui="save-item">💾 Lưu lịch</button>
+        <button type="button" class="btn btn-primary" id="btnSaveItem" data-ui="save-item">Lưu lịch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT .ICS MODAL -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h3 id="importTitle">Nhập lịch từ file .ics</h3>
+        <button type="button" class="modal-close" data-ui="close-import" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box" id="importModeNote"></div>
+
+        <input type="file" id="icsFileInput" accept=".ics,.ical,text/calendar" hidden>
+        <div class="drop-zone" id="icsDropZone" data-ui="pick-ics">
+          <strong>Chọn file .ics hoặc kéo thả vào đây</strong>
+          <span>Hỗ trợ Google Calendar, Apple Calendar, Outlook, cổng đào tạo và file xuất từ ứng dụng này (tối đa 5 MB).</span>
+        </div>
+
+        <div class="import-summary" id="importSummary"></div>
+
+        <div class="import-controls" id="importControls">
+          <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;cursor:pointer;">
+            <input type="checkbox" id="importActive" checked style="width:16px;height:16px;">
+            Bật nhắc Telegram cho các lịch nhập
+          </label>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-xs" data-ui="import-select-new">Chỉ mục mới</button>
+            <button type="button" class="btn btn-outline btn-xs" data-ui="import-select-all">Chọn tất cả</button>
+            <button type="button" class="btn btn-outline btn-xs" data-ui="import-select-none">Bỏ chọn</button>
+          </div>
+        </div>
+
+        <div class="import-preview-wrap" id="importPreviewWrap">
+          <table class="import-table">
+            <thead>
+              <tr>
+                <th style="width:38px;text-align:center;">Chọn</th>
+                <th style="width:62px;">Loại</th>
+                <th style="width:165px;">Thời gian</th>
+                <th>Nội dung &amp; ghi chú</th>
+                <th style="width:86px;">Nhắc</th>
+                <th style="width:76px;">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="importTbody"></tbody>
+          </table>
+        </div>
+
+        <div class="import-progress" id="importProgressWrap">
+          <div id="importProgressText">Đang chuẩn bị...</div>
+          <div class="progress-track">
+            <div class="progress-bar" id="importProgressBar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="btnImportClose" data-ui="close-import">Đóng</button>
+        <button type="button" class="btn btn-primary" id="btnImportStart" data-ui="import-start" disabled>Nhập 0 lịch đã chọn</button>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script>
+    'use strict';
+
+    const DAY_LABELS = { '1': 'Thứ 2', '2': 'Thứ 3', '3': 'Thứ 4', '4': 'Thứ 5', '5': 'Thứ 6', '6': 'Thứ 7', '7': 'Chủ nhật' };
+    const PRESET_REMINDS = new Set([0, 5, 10, 15, 30, 60, 1440]);
+
+    // Giữ nguyên khóa lưu cũ để giữ lại Web App URL & API_KEY đã cài
+    const STORE_KEY = 'litemail_schedule_cfg_v1';
+    const CACHE_KEY = 'litemail_schedule_cache_v1';
+    const UI_KEY = 'litemail_schedule_ui_v1';
+    const DEFAULT_URL = '';
+
+    const MAX_SEMESTER_WEEKS = 60;
+    const FETCH_TIMEOUT_GET_MS = 20000;
+    const FETCH_TIMEOUT_POST_MS = 25000;
+
+    // Màu vạch phân biệt môn học (nhẹ, không gây rối mắt)
+    const ACCENTS = ['#2563eb', '#0d9488', '#7c3aed', '#ea580c', '#16a34a', '#dc2626', '#ca8a04', '#db2777'];
+
+    // Ánh xạ múi giờ Windows phổ biến (từ file .ics của Outlook)
+    const WINDOWS_TZ_MAP = {
+      'se asia standard time': 'Asia/Ho_Chi_Minh',
+      'singapore standard time': 'Asia/Singapore',
+      'china standard time': 'Asia/Shanghai',
+      'taipei standard time': 'Asia/Taipei',
+      'tokyo standard time': 'Asia/Tokyo',
+      'korea standard time': 'Asia/Seoul',
+      'utc': 'UTC',
+      'gmt standard time': 'Europe/London',
+      'eastern standard time': 'America/New_York',
+      'pacific standard time': 'America/Los_Angeles'
+    };
+
+    let items = [];
+    let colorMap = {};
+    let isDemo = false;
+    let isUsingCache = false;
+    let cacheTimestamp = '';
+    let editingId = null;
+    let formType = 'weekly';
+    let formInitialSnap = '';
+    let serverMeta = null;
+    let isSaving = false;
+    let loadSeq = 0;
+    let lastRenderedMinute = '';
+    let currentDetailId = null;
+    let currentDetailOcc = '';
+    let weekMode = 'specific';
+    let selectedWeekMon = '';
+    let onceFilter = 'all';
+
+    // Trạng thái nhập .ics
+    let importCandidates = [];
+    let importSkipped = { cancelled: 0, invalid: 0 };
+    let isImporting = false;
+    let cancelImportFlag = false;
+
+    // ==================== SAFE STORAGE ====================
+    function safeStorageGet(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (raw === null || raw === undefined) return fallback;
+        const parsed = JSON.parse(raw);
+        return (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : fallback;
+      } catch (_err) {
+        return fallback;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        window.localStorage.removeItem(key);
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function saveUiPrefs() {
+      safeStorageSet(UI_KEY, { weekMode });
+    }
+
+    function loadUiPrefs() {
+      const ui = safeStorageGet(UI_KEY, {});
+      if (ui.weekMode === 'overview' || ui.weekMode === 'specific') {
+        weekMode = ui.weekMode;
+      }
+    }
+
+    // ==================== NGÀY GIỜ (VIỆT NAM UTC+7) ====================
+    function isValidIsoDate(s) {
+      const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return false;
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (y < 1970 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === mo && dt.getUTCDate() === d;
+    }
+
+    function getVNNowParts() {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const m = {};
+      parts.forEach((p) => { m[p.type] = p.value; });
+      const dateStr = `${m.year}-${m.month}-${m.day}`;
+      const hh = m.hour === '24' ? '00' : m.hour;
+      return { dateStr, isoDay: getIsoDayFromStr(dateStr), hm: `${hh}:${m.minute}` };
+    }
+
+    function addDaysStr(dateStr, days) {
+      if (!isValidIsoDate(dateStr)) return dateStr;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function diffDaysStr(aStr, bStr) {
+      if (!isValidIsoDate(aStr) || !isValidIsoDate(bStr)) return 0;
+      const [ay, am, ad] = aStr.split('-').map(Number);
+      const [by, bm, bd] = bStr.split('-').map(Number);
+      return Math.round((Date.UTC(ay, am - 1, ad) - Date.UTC(by, bm - 1, bd)) / 86400000);
+    }
+
+    function getIsoDayFromStr(dateStr) {
+      if (!isValidIsoDate(dateStr)) return '1';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      return String(wd === 0 ? 7 : wd);
+    }
+
+    function getWeekMondayStr(dateStr) {
+      if (!isValidIsoDate(dateStr)) return getWeekMondayStr(getVNNowParts().dateStr);
+      return addDaysStr(dateStr, 1 - Number(getIsoDayFromStr(dateStr)));
+    }
+
+    function formatDateVN(dateStr) {
+      const p = String(dateStr || '').split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(dateStr || '');
+    }
+
+    function formatDM(dateStr) {
+      const p = String(dateStr || '').split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}` : String(dateStr || '');
+    }
+
+    function formatDMYShort(dateStr) {
+      const p = String(dateStr || '').split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : String(dateStr || '');
+    }
+
+    function normTime(val) {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM|SA|CH)?$/i);
+      if (!m) return '';
+      let hh = Number(m[1]);
+      const mm = Number(m[2]);
+      const ap = (m[3] || '').toUpperCase();
+      if ((ap === 'PM' || ap === 'CH') && hh < 12) hh += 12;
+      if ((ap === 'AM' || ap === 'SA') && hh === 12) hh = 0;
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return '';
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    function normDayOrDate(val, type) {
+      const s = String(val || '').trim();
+      if (type === 'weekly') {
+        if (/^[1-7]$/.test(s)) return s;
+        const low = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (/^(cn|chu nhat|sun|sunday)$/.test(low)) return '7';
+        const m = low.match(/(?:thu|t)\s*([2-7])/);
+        if (m) return String(Number(m[1]) - 1);
+        return '';
+      }
+      if (isValidIsoDate(s)) return s;
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (iso) {
+        const cand = `${iso[1]}-${String(Number(iso[2])).padStart(2, '0')}-${String(Number(iso[3])).padStart(2, '0')}`;
+        return isValidIsoDate(cand) ? cand : '';
+      }
+      const vn = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/);
+      if (vn) {
+        const y = vn[3].length === 2 ? `20${vn[3]}` : vn[3];
+        const cand = `${y}-${String(Number(vn[2])).padStart(2, '0')}-${String(Number(vn[1])).padStart(2, '0')}`;
+        return isValidIsoDate(cand) ? cand : '';
+      }
+      return '';
+    }
+
+    function toBool(v) {
+      if (typeof v === 'boolean') return v;
+      if (typeof v === 'number') return v !== 0;
+      const s = String(v || '').trim().toLowerCase();
+      return s !== '' && s !== 'false' && s !== '0' && s !== 'no' && s !== 'off';
+    }
+
+    function timeToMin(hm) {
+      const m = String(hm || '').match(/^(\d{1,2}):(\d{2})$/);
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    }
+
+    function compareByTime(a, b) {
+      const am = timeToMin(a.start_time);
+      const bm = timeToMin(b.start_time);
+      if (am === null && bm === null) return 0;
+      if (am === null) return 1;
+      if (bm === null) return -1;
+      return am - bm;
+    }
+
+    function getSlotKey(startTime) {
+      const mins = timeToMin(startTime);
+      if (mins === null || mins < 720) return 'morning';
+      if (mins < 1050) return 'afternoon';
+      return 'evening';
+    }
+
+    function getItemTimingState(it, today) {
+      const nowMin = timeToMin(today.hm);
+      const sMin = timeToMin(it.start_time);
+      const eMin = timeToMin(it.end_time);
+      if (nowMin === null || sMin === null) return 'upcoming';
+      if (eMin !== null && eMin > sMin) {
+        if (nowMin >= sMin && nowMin < eMin) return 'live';
+        if (nowMin >= eMin) return 'past';
+        return 'upcoming';
+      }
+      return nowMin > sMin ? 'past' : 'upcoming';
+    }
+
+    // ==================== CHUẨN HÓA & PHÂN TÍCH MỤC ====================
+    function normalizeItem(raw, idx = 0) {
+      if (!raw || typeof raw !== 'object') return null;
+      const type = String(raw.type || 'weekly').trim().toLowerCase() === 'once' ? 'once' : 'weekly';
+      const rmNum = Number(raw.remind_min);
+      const remindMin = Number.isFinite(rmNum) && rmNum >= 0 ? Math.min(10080, Math.round(rmNum)) : 15;
+      return {
+        id: String(raw.id || `item_${idx}`).trim(),
+        type,
+        title: String(raw.title || '(Chưa đặt tên)').trim(),
+        day_or_date: normDayOrDate(raw.day_or_date, type),
+        start_time: normTime(raw.start_time),
+        end_time: normTime(raw.end_time),
+        remind_min: remindMin,
+        note: String(raw.note || '').trim(),
+        active: toBool(raw.active),
+        last_sent: String(raw.last_sent || '').trim(),
+        created_at: String(raw.created_at || '').trim()
+      };
+    }
+
+    function normalizeItemList(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map((x, i) => normalizeItem(x, i)).filter(Boolean);
+    }
+
+    const RANGE_TAG_RE = /\[tu:(\d{4}-\d{2}-\d{2})\s+den:(\d{4}-\d{2}-\d{2})\]/i;
+    const RANGE_TAG_GLOBAL_RE = /\s*\[tu:\d{4}-\d{2}-\d{2}\s+den:\d{4}-\d{2}-\d{2}\]/gi;
+
+    function extractDateRange(note) {
+      const m = String(note || '').match(RANGE_TAG_RE);
+      if (!m) return null;
+      if (!isValidIsoDate(m[1]) || !isValidIsoDate(m[2]) || m[1] > m[2]) return null;
+      return { from: m[1], to: m[2] };
+    }
+
+    function isInDateRange(note, dateStr) {
+      const r = extractDateRange(note);
+      return r ? (dateStr >= r.from && dateStr <= r.to) : true;
+    }
+
+    function cleanNoteText(note) {
+      return String(note || '').replace(RANGE_TAG_GLOBAL_RE, '').trim();
+    }
+
+    function buildNoteWithRange(rawNote, fromStr, toStr) {
+      const cleaned = cleanNoteText(rawNote);
+      return (fromStr && toStr) ? `${cleaned ? cleaned + ' ' : ''}[tu:${fromStr} den:${toStr}]` : cleaned;
+    }
+
+    function getOccurrencesInRange(isoDay, fromStr, toStr) {
+      const out = [];
+      if (!/^[1-7]$/.test(String(isoDay)) || !isValidIsoDate(fromStr) || !isValidIsoDate(toStr) || fromStr > toStr) return out;
+      let cur = fromStr;
+      let guard = 0;
+      while (getIsoDayFromStr(cur) !== String(isoDay) && guard < 7) {
+        cur = addDaysStr(cur, 1);
+        guard++;
+      }
+      let safety = 0;
+      while (cur <= toStr && safety < 200) {
+        out.push(cur);
+        cur = addDaysStr(cur, 7);
+        safety++;
+      }
+      return out;
+    }
+
+    function extractRoomFromNote(note) {
+      const parts = cleanNoteText(note).split(/\s*•\s*/).map((s) => s.trim()).filter(Boolean);
+      for (const p of parts) {
+        const m = p.match(/^(?:Phòng\/Sân|Phòng học|Phòng|Sân)\s*:\s*(.+)$/i) ||
+                  p.match(/^Phòng\s+([A-Za-z0-9.-]+)$/i) ||
+                  p.match(/^P\.\s*([A-Za-z0-9.-]+)$/i);
+        if (m) {
+          const val = m[1].trim();
+          if (val && !/chưa có/i.test(val) && !/^https?:\/\//i.test(val)) return val;
+        }
+      }
+      return '';
+    }
+
+    function extractCode(title) {
+      const paren = String(title || '').match(/\(([A-Z]{2,6}\d{3,5})\)/i);
+      if (paren) return paren[1].toUpperCase();
+      const plain = String(title || '').match(/\b([A-Z]{2,6}\d{3,5})\b/i);
+      return plain ? plain[1].toUpperCase() : '';
+    }
+
+    function displayTitle(title) {
+      const code = extractCode(title);
+      if (!code) return String(title || '');
+      return String(title || '').replace(new RegExp(`\\s*\\(${code}\\)`, 'i'), '').trim() || String(title || '');
+    }
+
+    function getTypeBadge(it) {
+      const t = String(it.title || '');
+      if (it.type === 'once') {
+        if (/thi|sát hạch|kiểm tra|kiem tra/i.test(t)) return { label: 'THI', cls: 'tag-red' };
+        return { label: '1 LẦN', cls: 'tag-purple' };
+      }
+      if (/\(TH\)/i.test(t) && /thí nghiệm/i.test(t)) return { label: 'TN', cls: 'tag-red' };
+      if (/\(TH\)|thực hành/i.test(t)) return { label: 'TH', cls: 'tag-green' };
+      return { label: 'LT', cls: 'tag-blue' };
+    }
+
+    function buildColorMap(list) {
+      const keys = Array.from(new Set(list.map((it) => extractCode(it.title) || it.title.toLowerCase().trim()))).sort();
+      const map = {};
+      keys.forEach((k, idx) => { map[k] = ACCENTS[idx % ACCENTS.length]; });
+      return map;
+    }
+
+    function getAccent(it) {
+      if (it.type === 'once' && /thi|sát hạch/i.test(it.title)) return '#dc2626';
+      const key = extractCode(it.title) || it.title.toLowerCase().trim();
+      return colorMap[key] || '#2563eb';
+    }
+
+    function remindLabel(min) {
+      const n = Number(min) || 0;
+      if (n === 0) return 'Đúng giờ';
+      if (n === 1440) return 'Trước 1 ngày';
+      if (n > 1440 && n % 1440 === 0) return `Trước ${n / 1440} ngày`;
+      if (n >= 60 && n % 60 === 0) return `Trước ${n / 60} giờ`;
+      if (n >= 60) return `Trước ${Math.floor(n / 60)}g ${n % 60}p`;
+      return `Trước ${n}p`;
+    }
+
+    function formatLastSent(raw) {
+      const m = String(raw || '').match(/^(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})\|(\d+)$/);
+      if (!m) return String(raw || '');
+      return `${formatDateVN(m[1])} lúc ${m[2]} (${remindLabel(Number(m[3]))})`;
+    }
+
+    function getSemesterInfo(list) {
+      const ranges = list.filter((it) => it.type === 'weekly').map((it) => extractDateRange(it.note)).filter(Boolean);
+      if (!ranges.length) return null;
+      const minFrom = ranges.map((r) => r.from).sort()[0];
+      const maxTo = ranges.map((r) => r.to).sort().pop();
+      const minMon = getWeekMondayStr(minFrom);
+      const maxMon = getWeekMondayStr(maxTo);
+      const rawWeeks = Math.floor(diffDaysStr(maxMon, minMon) / 7) + 1;
+      return { minFrom, maxTo, minMon, maxMon, totalWeeks: Math.max(1, Math.min(MAX_SEMESTER_WEEKS, rawWeeks)), truncated: rawWeeks > MAX_SEMESTER_WEEKS };
+    }
+
+    function countSessionsInWeek(weekMonStr) {
+      let cnt = 0, activeCnt = 0;
+      for (let i = 0; i < 7; i++) {
+        const dStr = addDaysStr(weekMonStr, i);
+        const iso = getIsoDayFromStr(dStr);
+        items.forEach((it) => {
+          const hit = (it.type === 'weekly' && it.day_or_date === iso && isInDateRange(it.note, dStr)) ||
+                      (it.type === 'once' && it.day_or_date === dStr);
+          if (hit) { cnt++; if (it.active) activeCnt++; }
+        });
+      }
+      return { cnt, activeCnt };
+    }
+
+    // ==================== ESCAPE & THÔNG BÁO ====================
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNote(note) {
+      const raw = String(note || '');
+      const re = /https?:\/\/[^\s<>"')]+/gi;
+      let out = '', last = 0, m;
+      while ((m = re.exec(raw)) !== null) {
+        out += esc(raw.slice(last, m.index));
+        let urlStr = m[0], trail = '';
+        while (urlStr.length > 0 && /[.,;:!?\]}>]$/.test(urlStr)) {
+          trail = urlStr.slice(-1) + trail;
+          urlStr = urlStr.slice(0, -1);
+        }
+        let validUrl = null;
+        try {
+          const parsed = new URL(urlStr);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') validUrl = parsed.href;
+        } catch (_err) {}
+        out += validUrl
+          ? `<a href="${esc(validUrl)}" target="_blank" rel="noopener noreferrer">${esc(urlStr)}</a>${esc(trail)}`
+          : esc(m[0]);
+        last = re.lastIndex;
+      }
+      return out + esc(raw.slice(last));
+    }
+
+    function toast(msg, kind = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (kind ? ' ' + kind : '');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.classList.remove('show'); }, 3200);
+    }
+
+    // ==================== CẤU HÌNH, CACHE & API ====================
+    function normalizeWebAppUrl(raw) {
+      const s = String(raw || '').replace(/\s+/g, '');
+      if (!s) return '';
+      if (/^AKfycb[A-Za-z0-9_-]{20,}$/.test(s)) return `https://script.google.com/macros/s/${s}/exec`;
+      return s.split(/[?#]/)[0].replace(/\/+$/, '');
+    }
+
+    function inspectUrl(raw) {
+      const norm = normalizeWebAppUrl(raw);
+      if (!norm) return { ok: false, url: '', hint: 'Hỗ trợ dán link /exec hoặc mã AKfycb...', cls: '' };
+      if (/docs\.google\.com\/spreadsheets/i.test(norm)) {
+        return { ok: false, url: norm, hint: 'Đây là link Google Sheets, không phải Web App URL (/exec).', cls: 'warn' };
+      }
+      if (/\/dev$/i.test(norm)) {
+        return { ok: false, url: norm, hint: 'Đang dán link /dev. Hãy dùng link kết thúc bằng /exec.', cls: 'warn' };
+      }
+      if (!norm.startsWith('https://script.google.com/')) {
+        return { ok: false, url: norm, hint: 'URL phải bắt đầu bằng https://script.google.com/ hoặc mã AKfycb...', cls: 'warn' };
+      }
+      if (!norm.endsWith('/exec')) {
+        return { ok: false, url: norm, hint: 'Web App URL phải kết thúc bằng /exec.', cls: 'warn' };
+      }
+      return { ok: true, url: norm, hint: 'URL hợp lệ (/exec).', cls: 'ok' };
+    }
+
+    function getConfig() { return safeStorageGet(STORE_KEY, {}); }
+
+    function getActiveCreds() {
+      const c = getConfig();
+      return { url: normalizeWebAppUrl(c.url || DEFAULT_URL), key: String(c.key || '').trim() };
+    }
+
+    function hasConfig() {
+      const c = getActiveCreds();
+      return Boolean(c.url && c.key && inspectUrl(c.url).ok);
+    }
+
+    function saveCache(list, meta) {
+      const savedAt = new Date().toISOString();
+      safeStorageSet(CACHE_KEY, { items: list, meta: meta || null, savedAt });
+      cacheTimestamp = savedAt;
+      updateCacheInfoUI();
+    }
+
+    function loadCache() {
+      const c = safeStorageGet(CACHE_KEY, null);
+      if (!c || !Array.isArray(c.items)) return null;
+      return { items: normalizeItemList(c.items), meta: c.meta || null, savedAt: String(c.savedAt || '') };
+    }
+
+    function formatCacheTime(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return new Intl.DateTimeFormat('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit'
+      }).format(d);
+    }
+
+    function updateCacheInfoUI() {
+      const el = document.getElementById('cacheInfoText');
+      if (!el) return;
+      const c = loadCache();
+      el.textContent = (c && c.savedAt)
+        ? `Bản lưu tạm trên máy: ${c.items.length} lịch (lúc ${formatCacheTime(c.savedAt)}). Bản sao lưu .json không chứa API_KEY.`
+        : 'Chưa có bản lưu tạm trên trình duyệt này.';
+    }
+
+    function getDemoItems() {
+      const today = getVNNowParts();
+      const nextExam = addDaysStr(today.dateStr, 2);
+      const hkStart = addDaysStr(getWeekMondayStr(today.dateStr), 14);
+      const hkEnd = addDaysStr(hkStart, 42);
+      return normalizeItemList([
+        { id: 'demo_1', type: 'weekly', title: 'Tiếng Anh giao tiếp (ENG101) (mẫu)', day_or_date: today.isoDay, start_time: '07:00', end_time: '10:35', remind_min: 15, note: 'Phòng: B1.02 — mang giáo trình', active: true },
+        { id: 'demo_2', type: 'weekly', title: 'Lập trình Web (WEB201) (mẫu)', day_or_date: '3', start_time: '13:00', end_time: '16:35', remind_min: 30, note: `Phòng: Lab 3 [tu:${hkStart} den:${hkEnd}]`, active: true },
+        { id: 'demo_3', type: 'weekly', title: 'Thực hành Cơ sở dữ liệu (TH) (DB102) (mẫu)', day_or_date: '5', start_time: '13:00', end_time: '16:35', remind_min: 15, note: `Phòng: Máy 2 [tu:${hkStart} den:${hkEnd}]`, active: true },
+        { id: 'demo_4', type: 'once', title: 'Hạn nộp bài tập lớn (mẫu)', day_or_date: today.dateStr, start_time: '19:30', end_time: '', remind_min: 60, note: 'Nộp PDF lên LMS', active: true },
+        { id: 'demo_5', type: 'once', title: 'Thi giữa kỳ Toán (mẫu)', day_or_date: nextExam, start_time: '07:30', end_time: '09:00', remind_min: 1440, note: 'Phòng: 2A27', active: true }
+      ]);
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new Error('Thiết bị đang ngoại tuyến. Kiểm tra mạng rồi thử lại.');
+      }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: ctrl.signal });
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw new Error('Quá thời gian chờ máy chủ Apps Script.');
+        throw new Error('Không kết nối được tới Apps Script (kiểm tra mạng hoặc quyền truy cập Web App).');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function parseAppsScriptResponse(res) {
+      const text = await res.text();
+      if (!res.ok && !text.trim().startsWith('{')) {
+        if (res.status === 401 || res.status === 403) throw new Error(`Bị từ chối quyền (${res.status}). Đặt quyền Web App là "Anyone".`);
+        if (res.status === 404) throw new Error('Không tìm thấy Web App (404). Kiểm tra lại URL /exec.');
+        throw new Error(`Lỗi máy chủ HTTP ${res.status}.`);
+      }
+      let data;
+      try { data = JSON.parse(text); }
+      catch (_err) { throw new Error('Máy chủ không trả về JSON. Kiểm tra URL /exec và quyền truy cập Web App.'); }
+      if (!data || !data.ok) throw new Error((data && data.error) || 'Lỗi không rõ từ Apps Script.');
+      return data;
+    }
+
+    async function apiGet(action, credsOverride = null) {
+      const c = credsOverride || getActiveCreds();
+      const url = `${c.url}?action=${encodeURIComponent(action)}&key=${encodeURIComponent(c.key)}&_t=${Date.now()}`;
+      const res = await fetchWithTimeout(url, { method: 'GET', redirect: 'follow' }, FETCH_TIMEOUT_GET_MS);
+      return parseAppsScriptResponse(res);
+    }
+
+    async function apiPost(payload) {
+      const c = getActiveCreds();
+      const res = await fetchWithTimeout(c.url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, key: c.key })
+      }, FETCH_TIMEOUT_POST_MS);
+      return parseAppsScriptResponse(res);
+    }
+
+    function setConnStatus(dotCls, text) {
+      document.getElementById('connDot').className = 'dot ' + dotCls;
+      document.getElementById('connText').textContent = text;
+    }
+
+    function showSyncError(msg) {
+      document.getElementById('syncErrorText').textContent = msg;
+      document.getElementById('syncErrorBanner').classList.add('show');
+    }
+
+    function hideSyncError() {
+      document.getElementById('syncErrorBanner').classList.remove('show');
+    }
+
+    async function loadData(opts = {}) {
+      const seq = ++loadSeq;
+      const demoBanner = document.getElementById('demoBanner');
+      const settingsInfo = document.getElementById('settingsConnInfo');
+
+      if (!hasConfig()) {
+        isDemo = true;
+        isUsingCache = false;
+        hideSyncError();
+        items = getDemoItems();
+        colorMap = buildColorMap(items);
+        demoBanner.classList.add('show');
+        setConnStatus('demo', 'Xem thử');
+        settingsInfo.className = 'info-box';
+        settingsInfo.innerHTML = 'Cấu hình chỉ lưu trong trình duyệt này (<b>localStorage</b>). Người khác mở trang công khai sẽ chỉ thấy dữ liệu mẫu.';
+        renderAll();
+        return;
+      }
+
+      isDemo = false;
+      demoBanner.classList.remove('show');
+
+      if (!opts.silent && items.length === 0) {
+        const cached = loadCache();
+        if (cached && cached.items.length > 0) {
+          items = cached.items;
+          serverMeta = cached.meta;
+          cacheTimestamp = cached.savedAt;
+          isUsingCache = true;
+          colorMap = buildColorMap(items);
+          setConnStatus('warn', `Bản tạm ${formatCacheTime(cached.savedAt)}...`);
+          renderAll();
+        }
+      }
+
+      const btn = document.getElementById('btnRefresh');
+      btn.disabled = true;
+      if (!isUsingCache) setConnStatus('warn', 'Đang đồng bộ...');
+
+      try {
+        const data = await apiGet('list');
+        if (seq !== loadSeq) return;
+        items = normalizeItemList(data.items);
+        colorMap = buildColorMap(items);
+        serverMeta = { digestTime: data.digestTime || '07:00', serverTime: data.serverTime || '' };
+        isUsingCache = false;
+        saveCache(items, serverMeta);
+        hideSyncError();
+        setConnStatus('ok', `Đã đồng bộ • Bản tin ${serverMeta.digestTime}`);
+        settingsInfo.className = 'info-box ok';
+        settingsInfo.innerHTML = `<b>Đã kết nối Google Sheets.</b> Giờ VN: <code>${esc(serverMeta.serverTime)}</code> • Bản tin sáng: <b>${esc(serverMeta.digestTime)}</b>.`;
+        renderAll();
+      } catch (err) {
+        if (seq !== loadSeq) return;
+        const msg = err.message || 'Lỗi kết nối không xác định.';
+        const cached = loadCache();
+        if (items.length === 0 && cached && cached.items.length > 0) {
+          items = cached.items;
+          serverMeta = cached.meta;
+          cacheTimestamp = cached.savedAt;
+          isUsingCache = true;
+          colorMap = buildColorMap(items);
+          renderAll();
+        }
+        if (isUsingCache) {
+          setConnStatus('warn', `Bản tạm ${formatCacheTime(cacheTimestamp)}`);
+          showSyncError(`Chưa đồng bộ được (${msg}) — đang hiển thị bản tạm lúc ${formatCacheTime(cacheTimestamp)}.`);
+        } else {
+          setConnStatus('err', 'Lỗi kết nối');
+          showSyncError('Lỗi đồng bộ Google Sheets: ' + msg);
+        }
+        settingsInfo.className = 'info-box err';
+        settingsInfo.innerHTML = `<b>Chưa kết nối được:</b> ${esc(msg)}`;
+        if (!opts.silent) toast('Lỗi tải dữ liệu: ' + msg, 'err');
+      } finally {
+        if (seq === loadSeq) btn.disabled = false;
+      }
+    }
+
+    // ==================== ĐIỀU HƯỚNG & HIỂN THỊ ====================
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        const active = b.dataset.tab === name;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.panel').forEach((p) => {
+        p.classList.toggle('active', p.id === `panel-${name}`);
+      });
+    }
+
+    function jumpToSemesterStart() {
+      const sem = getSemesterInfo(items);
+      if (!sem) return;
+      weekMode = 'specific';
+      selectedWeekMon = sem.minMon;
+      saveUiPrefs();
+      switchTab('week');
+      renderWeek(getVNNowParts());
+    }
+
+    function renderAll() {
+      try {
+        const today = getVNNowParts();
+        lastRenderedMinute = `${today.dateStr}|${today.hm}`;
+        if (!selectedWeekMon || !isValidIsoDate(selectedWeekMon)) {
+          selectedWeekMon = getWeekMondayStr(today.dateStr);
+        }
+        document.getElementById('todayLabel').textContent =
+          `${DAY_LABELS[today.isoDay]}, ${formatDateVN(today.dateStr)} (UTC+7)`;
+        renderKPIs(today);
+        renderToday(today);
+        renderWeek(today);
+        renderOnce(today);
+        updateCacheInfoUI();
+      } catch (err) {
+        console.error('Render error:', err);
+        toast('Có lỗi hiển thị dữ liệu.', 'err');
+      }
+    }
+
+    function renderKPIs(today) {
+      const todayList = items.filter((it) =>
+        (it.type === 'weekly' && it.day_or_date === today.isoDay && isInDateRange(it.note, today.dateStr)) ||
+        (it.type === 'once' && it.day_or_date === today.dateStr)
+      );
+      const activeTotal = items.filter((i) => i.active).length;
+      const weeklyItems = items.filter((i) => i.type === 'weekly');
+      const sem = getSemesterInfo(items);
+      const upcomingOnce = items
+        .filter((i) => i.type === 'once' && i.day_or_date && i.day_or_date >= today.dateStr)
+        .sort((a, b) => a.day_or_date.localeCompare(b.day_or_date) || compareByTime(a, b));
+
+      document.getElementById('statToday').textContent = `${todayList.length} mục`;
+      document.getElementById('statTodaySub').textContent = `${todayList.filter((x) => x.active).length} đang bật • ${formatDM(today.dateStr)}`;
+
+      document.getElementById('statTotal').textContent = `${items.length} lịch`;
+      document.getElementById('statTotalSub').textContent = `${activeTotal} đang bật nhắc Telegram`;
+
+      if (sem) {
+        document.getElementById('statSemester').textContent = `${formatDM(sem.minFrom)}–${formatDMYShort(sem.maxTo)}`;
+        document.getElementById('statSemesterSub').textContent = `${weeklyItems.length} lịch tuần • ${sem.totalWeeks}${sem.truncated ? '+' : ''} tuần`;
+      } else {
+        document.getElementById('statSemester').textContent = `${weeklyItems.length} lịch tuần`;
+        document.getElementById('statSemesterSub').textContent = weeklyItems.length ? 'Lặp hằng tuần cố định' : 'Chưa có lịch tuần';
+      }
+
+      document.getElementById('statOnce').textContent = `${upcomingOnce.length} mốc`;
+      if (upcomingOnce.length) {
+        const next = upcomingOnce[0];
+        const diff = diffDaysStr(next.day_or_date, today.dateStr);
+        const prefix = diff === 0 ? 'Hôm nay' : (diff === 1 ? 'Ngày mai' : formatDM(next.day_or_date));
+        document.getElementById('statOnceSub').textContent = `${prefix}: ${displayTitle(next.title)}`;
+      } else {
+        document.getElementById('statOnceSub').textContent = 'Không có mốc sắp tới';
+      }
+    }
+
+    // ==================== TAB 1: HÔM NAY & 14 NGÀY TỚI ====================
+    function renderItemRow(it, occDateStr, extraTags = '') {
+      const accent = getAccent(it);
+      const code = extractCode(it.title);
+      const typeB = getTypeBadge(it);
+      const cleanNote = cleanNoteText(it.note);
+      const range = it.type === 'weekly' ? extractDateRange(it.note) : null;
+      const idAttr = esc(it.id);
+
+      const whenTag = it.type === 'weekly'
+        ? `<span class="tag">${DAY_LABELS[it.day_or_date] || '—'} · Hằng tuần</span>`
+        : `<span class="tag tag-purple">${formatDateVN(it.day_or_date)}</span>`;
+      const rangeTag = range ? `<span class="tag">${formatDM(range.from)}–${formatDMYShort(range.to)}</span>` : '';
+
+      return `
+        <div class="item-row ${it.active ? '' : 'inactive'}"
+             style="border-left-color:${accent};"
+             data-action="detail" data-id="${idAttr}" data-occ="${esc(occDateStr)}">
+          <div class="item-time">
+            ${esc(it.start_time || '--:--')}${it.end_time ? `<span>→ ${esc(it.end_time)}</span>` : ''}
+          </div>
+          <div class="item-main">
+            <div class="item-title-row">
+              ${code ? `<span class="item-code" style="color:${accent};">${esc(code)}</span>` : ''}
+              <span class="tag ${typeB.cls}">${typeB.label}</span>
+              <span class="item-title">${esc(displayTitle(it.title))}</span>
+            </div>
+            <div class="item-meta">
+              ${whenTag}
+              <span class="tag tag-green">${remindLabel(it.remind_min)}</span>
+              ${rangeTag}
+              ${extraTags}
+            </div>
+            ${cleanNote ? `<div class="item-note">${formatNote(cleanNote)}</div>` : ''}
+          </div>
+          <div class="item-actions">
+            <label class="switch" title="Bật / tắt nhắc Telegram">
+              <input type="checkbox" ${it.active ? 'checked' : ''} data-action="toggle" data-id="${idAttr}">
+              <span class="slider"></span>
+            </label>
+            <button type="button" class="btn btn-outline btn-xs" data-action="edit" data-id="${idAttr}">Sửa</button>
+            <button type="button" class="btn btn-danger btn-xs" data-action="delete" data-id="${idAttr}">Xóa</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderToday(today) {
+      document.getElementById('todayHeadTitle').textContent = `Lịch hôm nay — ${DAY_LABELS[today.isoDay]}, ${formatDateVN(today.dateStr)}`;
+      const list = items.filter((it) =>
+        (it.type === 'weekly' && it.day_or_date === today.isoDay && isInDateRange(it.note, today.dateStr)) ||
+        (it.type === 'once' && it.day_or_date === today.dateStr)
+      ).sort(compareByTime);
+
+      document.getElementById('todayCountBadge').textContent = `${list.length} mục`;
+      const box = document.getElementById('todayList');
+      if (!list.length) {
+        box.innerHTML = '<div class="empty">Hôm nay chưa có lịch nào. Bấm <b>“+ Thêm lịch”</b> hoặc <b>“Nhập .ics”</b> để thêm mới.</div>';
+      } else {
+        box.innerHTML = '<div class="item-list">' + list.map((it) => {
+          let extra = '';
+          if (it.last_sent && String(it.last_sent).startsWith(today.dateStr + '|')) {
+            extra += '<span class="tag tag-green">Đã nhắc</span>';
+          }
+          const state = getItemTimingState(it, today);
+          if (state === 'live') extra += '<span class="tag tag-blue">Đang diễn ra</span>';
+          else if (state === 'past') extra += '<span class="tag tag-red">Đã qua giờ</span>';
+          return renderItemRow(it, today.dateStr, extra);
+        }).join('') + '</div>';
+      }
+
+      const futureRanges = items
+        .filter((it) => it.type === 'weekly' && it.active)
+        .map((it) => extractDateRange(it.note))
+        .filter((r) => r && r.from > today.dateStr);
+      const jumpWrap = document.getElementById('hkJumpWrap');
+      if (futureRanges.length) {
+        const earliest = futureRanges.map((r) => r.from).sort()[0];
+        jumpWrap.innerHTML = `
+          <div class="jump-bar">
+            <span>Có <b>${futureRanges.length}</b> lịch tuần kỳ tới đang bật (từ <b>${formatDateVN(earliest)}</b>), tự ẩn khỏi hôm nay.</span>
+            <button type="button" class="btn btn-outline btn-sm" data-ui="jump-semester">Xem tuần bắt đầu →</button>
+          </div>
+        `;
+      } else {
+        jumpWrap.innerHTML = '';
+      }
+
+      const upcoming = [];
+      for (let d = 1; d <= 14; d++) {
+        const dStr = addDaysStr(today.dateStr, d);
+        const iso = getIsoDayFromStr(dStr);
+        items.forEach((it) => {
+          if ((it.type === 'weekly' && it.day_or_date === iso && isInDateRange(it.note, dStr)) ||
+              (it.type === 'once' && it.day_or_date === dStr)) {
+            upcoming.push({ it, dStr, diff: d });
+          }
+        });
+      }
+      upcoming.sort((a, b) => a.dStr.localeCompare(b.dStr) || compareByTime(a.it, b.it));
+      document.getElementById('upcomingCountBadge').textContent = `${upcoming.length} mục`;
+      const upBox = document.getElementById('upcomingList');
+      upBox.innerHTML = upcoming.length
+        ? '<div class="item-list">' + upcoming.map(({ it, dStr, diff }) => {
+            const extra = diff === 1
+              ? '<span class="tag tag-amber">Ngày mai</span>'
+              : `<span class="tag">Còn ${diff} ngày · ${formatDM(dStr)}</span>`;
+            return renderItemRow(it, dStr, extra);
+          }).join('') + '</div>'
+        : '<div class="empty">Không có lịch nào trong 14 ngày tới.</div>';
+    }
+
+    // ==================== TAB 2: LỊCH TUẦN ====================
+    function buildGridCard(it, occDateStr, nthText) {
+      const accent = getAccent(it);
+      const code = extractCode(it.title);
+      const typeB = getTypeBadge(it);
+      const range = it.type === 'weekly' ? extractDateRange(it.note) : null;
+      const cleanNote = cleanNoteText(it.note);
+      const timeRange = it.end_time ? `${it.start_time}–${it.end_time}` : (it.start_time || '--:--');
+
+      let line = '';
+      if (nthText) line = `${esc(timeRange)} · ${esc(nthText)}`;
+      else if (range) line = `${formatDM(range.from)}–${formatDMYShort(range.to)} · ${esc(timeRange)}`;
+      else if (it.type === 'once') line = `${formatDateVN(it.day_or_date)} · ${esc(timeRange)}`;
+      else line = `${esc(timeRange)} · Hằng tuần`;
+
+      return `
+        <div class="cls-card ${it.active ? '' : 'inactive'}"
+             style="border-left-color:${accent};"
+             data-action="detail" data-id="${esc(it.id)}" data-occ="${esc(occDateStr || '')}">
+          <div class="cls-top">
+            <span class="cls-code" style="color:${accent};">${esc(code || (it.type === 'once' ? '1 LẦN' : 'TUẦN'))}</span>
+            <span class="tag ${typeB.cls}">${typeB.label}</span>
+          </div>
+          <div class="cls-name">${esc(displayTitle(it.title))}</div>
+          <div class="cls-meta">
+            <span>${line}</span>
+            ${cleanNote ? `<span>${esc(cleanNote.length > 48 ? cleanNote.slice(0, 46) + '…' : cleanNote)}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWeek(today) {
+      document.getElementById('weekModeSpecific').classList.toggle('active', weekMode === 'specific');
+      document.getElementById('weekModeOverview').classList.toggle('active', weekMode === 'overview');
+      document.getElementById('weekControlsSpecific').style.display = weekMode === 'specific' ? 'flex' : 'none';
+
+      const sem = getSemesterInfo(items);
+      const semWrap = document.getElementById('weekSemWrap');
+      const weekSel = document.getElementById('weekSelect');
+      const pillsBox = document.getElementById('weekPills');
+
+      if (sem) {
+        semWrap.style.display = 'block';
+        document.getElementById('weekSemLabel').textContent =
+          `Chọn nhanh tuần học kỳ (${formatDMYShort(sem.minFrom)} – ${formatDMYShort(sem.maxTo)}, ${sem.totalWeeks}${sem.truncated ? '+' : ''} tuần):`;
+        const counts = [];
+        let maxCnt = 0;
+        for (let w = 0; w < sem.totalWeeks; w++) {
+          const wMon = addDaysStr(sem.minMon, w * 7);
+          const { cnt, activeCnt } = countSessionsInWeek(wMon);
+          counts.push({ w, wMon, wSun: addDaysStr(wMon, 6), cnt, activeCnt });
+          if (cnt > maxCnt) maxCnt = cnt;
+        }
+        const peakThreshold = Math.max(5, maxCnt - 1);
+        pillsBox.innerHTML = counts.map((c) => {
+          const isActive = weekMode === 'specific' && selectedWeekMon === c.wMon;
+          const isPeak = c.cnt >= peakThreshold && c.cnt > 0;
+          return `
+            <button type="button" class="week-pill ${isPeak ? 'peak' : ''} ${isActive ? 'active' : ''}" data-week-mon="${c.wMon}" title="${formatDM(c.wMon)}–${formatDM(c.wSun)}: ${c.activeCnt}/${c.cnt} đang bật">
+              <span class="wp-num">T${c.w + 1}</span>
+              <span class="wp-cnt">${c.cnt}b</span>
+            </button>
+          `;
+        }).join('');
+        weekSel.style.display = 'inline-block';
+        weekSel.innerHTML = '<option value="">-- Chọn tuần --</option>' + counts.map((c) =>
+          `<option value="${c.wMon}" ${selectedWeekMon === c.wMon ? 'selected' : ''}>Tuần ${c.w + 1} (${formatDM(c.wMon)}–${formatDM(c.wSun)}) · ${c.cnt} buổi</option>`
+        ).join('');
+      } else {
+        semWrap.style.display = 'none';
+        weekSel.style.display = 'none';
+      }
+
+      let renderedCount = 0;
+      const entriesByDay = { '1': [], '2': [], '3': [], '4': [], '5': [], '6': [], '7': [] };
+      const wMonSafe = isValidIsoDate(selectedWeekMon) ? selectedWeekMon : getWeekMondayStr(today.dateStr);
+
+      if (weekMode === 'specific') {
+        document.getElementById('weekDatePicker').value = wMonSafe;
+        for (let i = 0; i < 7; i++) {
+          const dStr = addDaysStr(wMonSafe, i);
+          const iso = getIsoDayFromStr(dStr);
+          items.forEach((it) => {
+            if (it.type === 'weekly' && it.day_or_date === iso && isInDateRange(it.note, dStr)) {
+              const range = extractDateRange(it.note);
+              let nth = '';
+              if (range) {
+                const occs = getOccurrencesInRange(iso, range.from, range.to);
+                const idx = occs.indexOf(dStr);
+                if (idx !== -1) nth = `Buổi ${idx + 1}/${occs.length}`;
+              }
+              entriesByDay[iso].push({ it, occDateStr: dStr, nth });
+              renderedCount++;
+            } else if (it.type === 'once' && it.day_or_date === dStr) {
+              entriesByDay[iso].push({ it, occDateStr: dStr, nth: '' });
+              renderedCount++;
+            }
+          });
+          entriesByDay[iso].sort((a, b) => compareByTime(a.it, b.it));
+        }
+        document.getElementById('weekSummary').textContent =
+          `${formatDM(wMonSafe)} – ${formatDMYShort(addDaysStr(wMonSafe, 6))}: ${renderedCount} mục`;
+      } else {
+        items.filter((it) => it.type === 'weekly').forEach((it) => {
+          if (!entriesByDay[it.day_or_date]) return;
+          entriesByDay[it.day_or_date].push({ it, occDateStr: '', nth: '' });
+          renderedCount++;
+        });
+        Object.keys(entriesByDay).forEach((d) => {
+          entriesByDay[d].sort((a, b) => {
+            const t = compareByTime(a.it, b.it);
+            if (t !== 0) return t;
+            const ra = extractDateRange(a.it.note), rb = extractDateRange(b.it.note);
+            return (ra ? ra.from : '').localeCompare(rb ? rb.from : '');
+          });
+        });
+        document.getElementById('weekSummary').textContent = `Tổng quan: ${renderedCount} lịch hằng tuần`;
+      }
+
+      const days = entriesByDay['7'].length > 0 ? ['1', '2', '3', '4', '5', '6', '7'] : ['1', '2', '3', '4', '5', '6'];
+      const showEvening = days.some((d) => entriesByDay[d].some((e) => getSlotKey(e.it.start_time) === 'evening'));
+      const slots = [
+        { key: 'morning', label: 'SÁNG', sub: 'Trước 12:00' },
+        { key: 'afternoon', label: 'CHIỀU', sub: '12:00–17:29' }
+      ];
+      if (showEvening) slots.push({ key: 'evening', label: 'TỐI', sub: 'Từ 17:30' });
+
+      document.getElementById('weekThead').innerHTML = '<tr><th>Ca</th>' + days.map((d) => {
+        const dStr = weekMode === 'specific' ? addDaysStr(wMonSafe, Number(d) - 1) : '';
+        const isToday = weekMode === 'specific' ? dStr === today.dateStr : d === today.isoDay;
+        return `
+          <th class="${isToday ? 'is-today' : ''}">
+            <div class="th-top">
+              <span>${DAY_LABELS[d]}</span>
+              <button type="button" class="th-add" data-action="add-day" data-day="${d}" data-date="${dStr}" title="Thêm lịch ${DAY_LABELS[d]}">+</button>
+            </div>
+            ${dStr ? `<span class="th-date">${formatDM(dStr)}${isToday ? ' · Hôm nay' : ''}</span>` : (isToday ? '<span class="th-date">Hôm nay</span>' : '')}
+          </th>
+        `;
+      }).join('') + '</tr>';
+
+      document.getElementById('weekTbody').innerHTML = slots.map((slot) => {
+        const cells = days.map((d) => {
+          const dStr = weekMode === 'specific' ? addDaysStr(wMonSafe, Number(d) - 1) : '';
+          const isToday = weekMode === 'specific' ? dStr === today.dateStr : d === today.isoDay;
+          const html = entriesByDay[d]
+            .filter((e) => getSlotKey(e.it.start_time) === slot.key)
+            .map((e) => buildGridCard(e.it, e.occDateStr, e.nth))
+            .join('') || '<div class="empty-slot">—</div>';
+          return `<td class="${isToday ? 'col-today' : ''}">${html}</td>`;
+        }).join('');
+        return `<tr><td class="slot-col">${slot.label}<small>${slot.sub}</small></td>${cells}</tr>`;
+      }).join('');
+    }
+
+    // ==================== TAB 3: LỊCH 1 LẦN ====================
+    function renderOnce(today) {
+      const allOnce = items
+        .filter((it) => it.type === 'once')
+        .sort((a, b) => (a.day_or_date || '9999').localeCompare(b.day_or_date || '9999') || compareByTime(a, b));
+
+      const labels = {
+        all: `Tất cả (${allOnce.length})`,
+        upcoming: `Sắp tới (${allOnce.filter((it) => it.day_or_date && it.day_or_date >= today.dateStr).length})`,
+        past: `Đã qua (${allOnce.filter((it) => it.day_or_date && it.day_or_date < today.dateStr).length})`,
+        active: `Đang bật (${allOnce.filter((it) => it.active).length})`
+      };
+      document.querySelectorAll('.chip[data-filter]').forEach((c) => {
+        if (labels[c.dataset.filter]) c.textContent = labels[c.dataset.filter];
+      });
+
+      const q = document.getElementById('onceSearch').value.trim().toLowerCase();
+      let list = allOnce;
+      if (q) {
+        list = list.filter((it) =>
+          it.title.toLowerCase().includes(q) ||
+          (it.note || '').toLowerCase().includes(q) ||
+          (it.day_or_date || '').includes(q) ||
+          formatDateVN(it.day_or_date).includes(q)
+        );
+      }
+      if (onceFilter === 'upcoming') list = list.filter((it) => it.day_or_date && it.day_or_date >= today.dateStr);
+      else if (onceFilter === 'past') list = list.filter((it) => it.day_or_date && it.day_or_date < today.dateStr);
+      else if (onceFilter === 'active') list = list.filter((it) => it.active);
+
+      const tbody = document.getElementById('onceTbody');
+      if (!list.length) {
+        const hasFilter = Boolean(q) || onceFilter !== 'all';
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px 14px;">
+          ${hasFilter
+            ? 'Không có lịch nào khớp bộ lọc.<br><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;" data-ui="reset-once-filter">Xóa bộ lọc</button>'
+            : 'Chưa có lịch trình 1 lần nào. Bấm <b>“+ Thêm 1 lần”</b> để tạo mới.'}
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((it) => {
+        const hasDate = isValidIsoDate(it.day_or_date);
+        const diff = hasDate ? diffDaysStr(it.day_or_date, today.dateStr) : 0;
+        const typeB = getTypeBadge(it);
+        const accent = getAccent(it);
+        let statusTag = !hasDate ? '<span class="tag tag-red">Ngày lỗi</span>'
+          : diff === 0 ? '<span class="tag tag-amber">Hôm nay</span>'
+          : diff === 1 ? '<span class="tag tag-amber">Ngày mai</span>'
+          : diff > 1 ? `<span class="tag tag-green">Còn ${diff} ngày</span>`
+          : '<span class="tag">Đã qua</span>';
+        if (it.last_sent && hasDate && String(it.last_sent).startsWith(it.day_or_date + '|')) {
+          statusTag += ' <span class="tag tag-blue">Đã nhắc</span>';
+        }
+        const timeRange = it.end_time ? `${it.start_time}–${it.end_time}` : (it.start_time || '--:--');
+        const cleanNote = cleanNoteText(it.note);
+        const idAttr = esc(it.id);
+        return `
+          <tr class="${it.active ? '' : 'row-inactive'} ${hasDate && diff < 0 ? 'row-past' : ''}">
+            <td class="mono" style="white-space:nowrap;">${hasDate ? formatDateVN(it.day_or_date) : esc(it.day_or_date || '—')}</td>
+            <td class="mono" style="white-space:nowrap;color:${accent};">${esc(timeRange)}</td>
+            <td style="cursor:pointer;" data-action="detail" data-id="${idAttr}" data-occ="${esc(it.day_or_date)}">
+              <div class="once-title" style="font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="tag ${typeB.cls}">${typeB.label}</span>
+                <span>${esc(it.title)}</span>
+              </div>
+              ${cleanNote ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">${formatNote(cleanNote)}</div>` : ''}
+            </td>
+            <td>${statusTag}</td>
+            <td style="font-size:12px;color:var(--text-2);">${remindLabel(it.remind_min)}</td>
+            <td style="text-align:center;">
+              <label class="switch">
+                <input type="checkbox" ${it.active ? 'checked' : ''} data-action="toggle" data-id="${idAttr}">
+                <span class="slider"></span>
+              </label>
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button type="button" class="btn btn-outline btn-xs" data-action="edit" data-id="${idAttr}">Sửa</button>
+              <button type="button" class="btn btn-danger btn-xs" data-action="delete" data-id="${idAttr}">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== MODALS ====================
+    function syncBodyScrollLock() {
+      const anyOpen = ['detailModal', 'formModal', 'importModal'].some((id) =>
+        document.getElementById(id).classList.contains('open')
+      );
+      document.body.style.overflow = anyOpen ? 'hidden' : '';
+    }
+
+    function openDetailModal(id, occDateStr = '') {
+      const it = items.find((x) => x.id === id);
+      if (!it) return toast('Không tìm thấy lịch này.', 'err');
+      currentDetailId = id;
+      currentDetailOcc = occDateStr || '';
+
+      const code = extractCode(it.title);
+      const typeB = getTypeBadge(it);
+      const range = it.type === 'weekly' ? extractDateRange(it.note) : null;
+      const cleanNote = cleanNoteText(it.note);
+      const todayStr = getVNNowParts().dateStr;
+      const timeRange = it.end_time ? `${it.start_time} – ${it.end_time}` : (it.start_time || '--:--');
+
+      document.getElementById('detailTitle').textContent = code ? `${code} — ${displayTitle(it.title)}` : it.title;
+
+      let datesHtml = '';
+      if (range) {
+        const occs = getOccurrencesInRange(it.day_or_date, range.from, range.to);
+        datesHtml = `
+          <div style="margin-top:12px;padding:10px 12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;">
+            <div style="font-weight:600;font-size:12.5px;">Danh sách ${occs.length} buổi (${formatDateVN(range.from)} – ${formatDateVN(range.to)})</div>
+            <div class="dates-list">
+              ${occs.length
+                ? occs.map((d, i) => `<span class="date-chip ${d === todayStr || d === currentDetailOcc ? 'is-today' : ''}">#${i + 1}: ${formatDateVN(d)}</span>`).join('')
+                : '<span style="font-size:12px;color:var(--warn);">Không có buổi nào khớp thứ đã chọn trong khoảng ngày này.</span>'}
+            </div>
+          </div>
+        `;
+      }
+
+      const whenTxt = it.type === 'weekly'
+        ? `${DAY_LABELS[it.day_or_date] || '—'} (Hằng tuần)`
+        : (isValidIsoDate(it.day_or_date)
+            ? `${DAY_LABELS[getIsoDayFromStr(it.day_or_date)]}, ${formatDateVN(it.day_or_date)}`
+            : (it.day_or_date || '—'));
+
+      document.getElementById('detailBody').innerHTML = `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag ${typeB.cls}">${typeB.label}</span>
+          <span class="tag tag-green">${remindLabel(it.remind_min)}</span>
+          <span class="tag">${it.active ? 'Đang bật nhắc Telegram' : 'Đang tắt nhắc'}</span>
+        </div>
+        <div class="detail-grid">
+          <div><b>Ngày/Thứ:</b> ${esc(whenTxt)}</div>
+          <div><b>Giờ:</b> <span class="mono">${esc(timeRange)}</span></div>
+          ${it.last_sent ? `<div style="grid-column:1/-1;"><b>Lần nhắc gần nhất:</b> ${esc(formatLastSent(it.last_sent))}</div>` : ''}
+        </div>
+        ${cleanNote ? `<div style="padding:9px 11px;background:var(--surface-alt);border:1px solid var(--border);border-radius:7px;font-size:13px;word-break:break-word;">${formatNote(cleanNote)}</div>` : ''}
+        ${datesHtml}
+      `;
+
+      const idAttr = esc(it.id);
+      document.getElementById('detailFoot').innerHTML = `
+        <button type="button" class="btn btn-outline btn-sm" data-action="detail-toggle" data-id="${idAttr}">${it.active ? 'Tắt nhắc' : 'Bật nhắc'}</button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="detail-delete" data-id="${idAttr}">Xóa</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="detail-edit" data-id="${idAttr}">Sửa lịch</button>
+      `;
+
+      document.getElementById('detailModal').classList.add('open');
+      syncBodyScrollLock();
+    }
+
+    function closeDetailModal() {
+      currentDetailId = null;
+      currentDetailOcc = '';
+      document.getElementById('detailModal').classList.remove('open');
+      syncBodyScrollLock();
+    }
+
+    // ==================== FORM THÊM / SỬA ====================
+    function getFormSnapshot() {
+      return JSON.stringify({
+        type: formType,
+        day: document.getElementById('fDay').value,
+        from: document.getElementById('fFrom').value,
+        to: document.getElementById('fTo').value,
+        date: document.getElementById('fDate').value,
+        start: document.getElementById('fStart').value,
+        end: document.getElementById('fEnd').value,
+        title: document.getElementById('fTitle').value,
+        remind: document.getElementById('fRemind').value,
+        note: document.getElementById('fNote').value,
+        active: document.getElementById('fActive').checked
+      });
+    }
+
+    function ensureRemindOption(val) {
+      const sel = document.getElementById('fRemind');
+      sel.querySelectorAll('option[data-custom="1"]').forEach((o) => o.remove());
+      const num = Number(val);
+      if (Number.isFinite(num) && !PRESET_REMINDS.has(num)) {
+        const opt = document.createElement('option');
+        opt.value = String(num);
+        opt.textContent = `${remindLabel(num)} (${num} phút)`;
+        opt.dataset.custom = '1';
+        sel.appendChild(opt);
+      }
+      sel.value = String(Number.isFinite(num) ? num : 15);
+    }
+
+    function updateRangePreview() {
+      const box = document.getElementById('rangePreview');
+      if (formType !== 'weekly') { box.className = 'range-preview'; box.textContent = ''; return; }
+      const fromStr = document.getElementById('fFrom').value.trim();
+      const toStr = document.getElementById('fTo').value.trim();
+      const dayVal = document.getElementById('fDay').value;
+      if (!fromStr && !toStr) { box.className = 'range-preview'; box.textContent = ''; return; }
+      if (!fromStr || !toStr) {
+        box.className = 'range-preview show warn';
+        box.textContent = 'Nhập đủ cả "Từ ngày" và "Đến ngày", hoặc để trống cả hai.';
+        return;
+      }
+      if (fromStr > toStr) {
+        box.className = 'range-preview show warn';
+        box.textContent = '"Từ ngày" đang lớn hơn "Đến ngày".';
+        return;
+      }
+      const occs = getOccurrencesInRange(dayVal, fromStr, toStr);
+      if (!occs.length) {
+        box.className = 'range-preview show warn';
+        box.textContent = `Không có buổi ${DAY_LABELS[dayVal]} nào trong ${formatDateVN(fromStr)} – ${formatDateVN(toStr)}.`;
+      } else {
+        box.className = 'range-preview show ok';
+        box.textContent = `Có ${occs.length} buổi ${DAY_LABELS[dayVal]} (${formatDateVN(occs[0])} → ${formatDateVN(occs[occs.length - 1])}).`;
+      }
+    }
+
+    function setFormType(type) {
+      formType = type;
+      document.getElementById('segWeekly').classList.toggle('active', type === 'weekly');
+      document.getElementById('segOnce').classList.toggle('active', type === 'once');
+      document.getElementById('grpDay').style.display = type === 'weekly' ? 'flex' : 'none';
+      document.getElementById('grpRange').style.display = type === 'weekly' ? 'grid' : 'none';
+      document.getElementById('grpDate').style.display = type === 'once' ? 'flex' : 'none';
+      document.getElementById('rangeHint').style.display = type === 'weekly' ? 'block' : 'none';
+      updateRangePreview();
+    }
+
+    function openFormModal(id = null, defaultType = 'weekly', defaultDay = null, defaultDate = null) {
+      editingId = id;
+      const today = getVNNowParts();
+      if (id) {
+        const it = items.find((x) => x.id === id);
+        if (!it) return toast('Không tìm thấy lịch này.', 'err');
+        const range = extractDateRange(it.note);
+        document.getElementById('formTitle').textContent = 'Chỉnh sửa lịch';
+        setFormType(it.type);
+        document.getElementById('fDay').value = (it.type === 'weekly' && /^[1-7]$/.test(it.day_or_date)) ? it.day_or_date : today.isoDay;
+        document.getElementById('fDate').value = (it.type === 'once' && isValidIsoDate(it.day_or_date)) ? it.day_or_date : today.dateStr;
+        document.getElementById('fFrom').value = range ? range.from : '';
+        document.getElementById('fTo').value = range ? range.to : '';
+        document.getElementById('fStart').value = it.start_time || '';
+        document.getElementById('fEnd').value = it.end_time || '';
+        document.getElementById('fTitle').value = it.title;
+        ensureRemindOption(it.remind_min);
+        document.getElementById('fNote').value = cleanNoteText(it.note);
+        document.getElementById('fActive').checked = Boolean(it.active);
+      } else {
+        document.getElementById('formTitle').textContent = 'Thêm lịch mới';
+        setFormType(defaultType);
+        document.getElementById('fDay').value = defaultDay || today.isoDay;
+        document.getElementById('fDate').value = (defaultDate && isValidIsoDate(defaultDate)) ? defaultDate : today.dateStr;
+        document.getElementById('fFrom').value = '';
+        document.getElementById('fTo').value = '';
+        document.getElementById('fStart').value = '07:00';
+        document.getElementById('fEnd').value = '';
+        document.getElementById('fTitle').value = '';
+        ensureRemindOption(15);
+        document.getElementById('fNote').value = '';
+        document.getElementById('fActive').checked = true;
+      }
+      updateRangePreview();
+      formInitialSnap = getFormSnapshot();
+      document.getElementById('formModal').classList.add('open');
+      syncBodyScrollLock();
+      setTimeout(() => document.getElementById('fTitle').focus(), 30);
+    }
+
+    function closeFormModal(force = false) {
+      if (!force && document.getElementById('formModal').classList.contains('open')) {
+        if (getFormSnapshot() !== formInitialSnap && !confirm('Bạn có thay đổi chưa lưu. Đóng hộp thoại?')) return;
+      }
+      document.getElementById('formModal').classList.remove('open');
+      syncBodyScrollLock();
+    }
+
+    async function saveItem() {
+      if (isSaving) return;
+      let fromStr = document.getElementById('fFrom').value.trim();
+      let toStr = document.getElementById('fTo').value.trim();
+      const rawNote = document.getElementById('fNote').value.trim();
+
+      if (formType === 'weekly') {
+        if (!fromStr && !toStr) {
+          const embedded = extractDateRange(rawNote);
+          if (embedded) { fromStr = embedded.from; toStr = embedded.to; }
+        }
+        if ((fromStr && !toStr) || (!fromStr && toStr)) return toast('Nhập đủ cả "Từ ngày" và "Đến ngày", hoặc để trống.', 'err');
+        if (fromStr && toStr) {
+          if (!isValidIsoDate(fromStr) || !isValidIsoDate(toStr)) return toast('Khoảng ngày không hợp lệ.', 'err');
+          if (fromStr > toStr) return toast('"Từ ngày" không được lớn hơn "Đến ngày".', 'err');
+        }
+      }
+
+      const title = document.getElementById('fTitle').value.trim();
+      const startTime = normTime(document.getElementById('fStart').value);
+      const endTime = normTime(document.getElementById('fEnd').value);
+      const dayOrDate = formType === 'weekly' ? document.getElementById('fDay').value : document.getElementById('fDate').value.trim();
+      const remindVal = Number(document.getElementById('fRemind').value);
+      const remindMin = Number.isFinite(remindVal) && remindVal >= 0 ? Math.round(remindVal) : 15;
+
+      if (!title) return toast('Hãy nhập tên môn học / lịch trình.', 'err');
+      if (!startTime) return toast('Hãy chọn giờ bắt đầu hợp lệ.', 'err');
+      if (endTime && timeToMin(endTime) <= timeToMin(startTime)) return toast('Giờ kết thúc phải sau giờ bắt đầu.', 'err');
+      if (formType === 'weekly' && !/^[1-7]$/.test(dayOrDate)) return toast('Chọn thứ hợp lệ.', 'err');
+      if (formType === 'once' && !isValidIsoDate(dayOrDate)) return toast('Chọn ngày hợp lệ.', 'err');
+
+      if (formType === 'weekly' && fromStr && toStr) {
+        const occs = getOccurrencesInRange(dayOrDate, fromStr, toStr);
+        if (!occs.length && !confirm(`Không có buổi ${DAY_LABELS[dayOrDate]} nào trong ${formatDateVN(fromStr)} – ${formatDateVN(toStr)}. Vẫn lưu?`)) return;
+      }
+
+      const payload = {
+        type: formType,
+        day_or_date: dayOrDate,
+        start_time: startTime,
+        end_time: endTime,
+        title,
+        remind_min: remindMin,
+        note: formType === 'weekly' ? buildNoteWithRange(rawNote, fromStr, toStr) : rawNote,
+        active: document.getElementById('fActive').checked
+      };
+
+      if (isDemo) {
+        if (editingId) items = items.map((x) => (x.id === editingId ? normalizeItem({ ...x, ...payload }) : x));
+        else items.push(normalizeItem({ id: 'demo_' + Date.now(), ...payload }));
+        colorMap = buildColorMap(items);
+        closeFormModal(true);
+        renderAll();
+        toast('Đã lưu tạm (chế độ xem thử).', 'ok');
+        return;
+      }
+
+      isSaving = true;
+      const btn = document.getElementById('btnSaveItem');
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
+      try {
+        if (editingId) {
+          await apiPost({ action: 'update', id: editingId, item: payload });
+          toast('Đã cập nhật lên Google Sheets.', 'ok');
+        } else {
+          await apiPost({ action: 'add', item: payload });
+          toast('Đã thêm lịch vào Google Sheets.', 'ok');
+        }
+        closeFormModal(true);
+        await loadData({ silent: true });
+      } catch (err) {
+        toast('Lỗi lưu: ' + err.message, 'err');
+      } finally {
+        isSaving = false;
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    }
+
+    async function toggleActive(id, active, checkboxEl = null) {
+      if (isDemo) {
+        items = items.map((x) => (x.id === id ? { ...x, active } : x));
+        renderAll();
+        return true;
+      }
+      if (checkboxEl) checkboxEl.disabled = true;
+      try {
+        await apiPost({ action: 'toggle', id, active });
+        items = items.map((x) => (x.id === id ? { ...x, active } : x));
+        saveCache(items, serverMeta);
+        renderAll();
+        toast(active ? 'Đã bật nhắc Telegram.' : 'Đã tắt nhắc Telegram.', 'ok');
+        return true;
+      } catch (err) {
+        if (checkboxEl) { checkboxEl.checked = !active; checkboxEl.disabled = false; }
+        toast('Lỗi bật/tắt: ' + err.message, 'err');
+        return false;
+      }
+    }
+
+    async function deleteItem(id, btnEl = null) {
+      const it = items.find((x) => x.id === id);
+      if (!it || !confirm(`Xóa lịch "${it.title}"?`)) return false;
+      if (isDemo) {
+        items = items.filter((x) => x.id !== id);
+        colorMap = buildColorMap(items);
+        renderAll();
+        toast('Đã xóa (chế độ xem thử).');
+        return true;
+      }
+      if (btnEl) btnEl.disabled = true;
+      try {
+        await apiPost({ action: 'delete', id });
+        items = items.filter((x) => x.id !== id);
+        colorMap = buildColorMap(items);
+        saveCache(items, serverMeta);
+        renderAll();
+        toast('Đã xóa khỏi Google Sheets.', 'ok');
+        return true;
+      } catch (err) {
+        if (btnEl) btnEl.disabled = false;
+        toast('Lỗi xóa: ' + err.message, 'err');
+        return false;
+      }
+    }
+
+    // ==================== CÀI ĐẶT ====================
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('cfgKey');
+      const btn = document.getElementById('btnToggleKey');
+      const isPw = inp.type === 'password';
+      inp.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? 'Ẩn' : 'Hiện';
+    }
+
+    function updateUrlHint() {
+      const hint = document.getElementById('cfgUrlHint');
+      const info = inspectUrl(document.getElementById('cfgUrl').value);
+      hint.textContent = info.hint;
+      hint.className = 'hint' + (info.cls ? ' ' + info.cls : '');
+    }
+
+    function saveSettings() {
+      const check = inspectUrl(document.getElementById('cfgUrl').value);
+      const key = document.getElementById('cfgKey').value.trim();
+      if (!check.ok) return toast(check.hint, 'err');
+      if (!key) return toast('Hãy nhập API_KEY khớp với Code.gs.', 'err');
+      document.getElementById('cfgUrl').value = check.url;
+      updateUrlHint();
+      if (!safeStorageSet(STORE_KEY, { url: check.url, key })) {
+        toast('Trình duyệt chặn lưu localStorage.', 'err');
+      }
+      toast('Đã lưu cấu hình, đang đồng bộ...', 'ok');
+      loadData();
+    }
+
+    async function pingSettings() {
+      const check = inspectUrl(document.getElementById('cfgUrl').value);
+      const key = document.getElementById('cfgKey').value.trim();
+      if (!check.ok) return toast(check.hint, 'err');
+      if (!key) return toast('Nhập API_KEY trước khi kiểm tra.', 'err');
+      const btn = document.getElementById('btnPing');
+      const infoBox = document.getElementById('settingsConnInfo');
+      btn.disabled = true;
+      const t0 = performance.now();
+      try {
+        const res = await apiGet('ping', { url: check.url, key });
+        const ms = Math.round(performance.now() - t0);
+        infoBox.className = 'info-box ok';
+        infoBox.innerHTML = `<b>Ping OK (${ms} ms).</b> Múi giờ: <code>${esc(res.timezone)}</code> · Giờ VN: <code>${esc(res.serverTime)}</code>.`;
+        toast(`Kết nối tốt (${ms} ms).`, 'ok');
+      } catch (err) {
+        infoBox.className = 'info-box err';
+        infoBox.innerHTML = `<b>Ping lỗi:</b> ${esc(err.message)}`;
+        toast('Ping lỗi: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function clearSettings() {
+      if (!confirm('Xóa cấu hình kết nối và bản lưu tạm trên trình duyệt này? (Dữ liệu trong Google Sheets không bị xóa.)')) return;
+      safeStorageRemove(STORE_KEY);
+      safeStorageRemove(CACHE_KEY);
+      isUsingCache = false;
+      cacheTimestamp = '';
+      serverMeta = null;
+      document.getElementById('cfgUrl').value = DEFAULT_URL;
+      document.getElementById('cfgKey').value = '';
+      updateUrlHint();
+      updateCacheInfoUI();
+      loadData();
+      toast('Đã xóa cấu hình cục bộ.');
+    }
+
+    async function testTelegram() {
+      if (!hasConfig()) return toast('Lưu cấu hình kết nối trước khi gửi thử.', 'err');
+      const btn = document.getElementById('btnTestTele');
+      btn.disabled = true;
+      try {
+        const res = await apiPost({ action: 'test_telegram' });
+        toast(res.message || 'Đã gửi tin thử vào Telegram.', 'ok');
+      } catch (err) {
+        toast('Lỗi Telegram: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sendDigestNow() {
+      if (!hasConfig()) return toast('Lưu cấu hình kết nối trước khi gửi.', 'err');
+      const btn = document.getElementById('btnSendDigest');
+      btn.disabled = true;
+      try {
+        const res = await apiPost({ action: 'send_digest' });
+        toast(res.message || 'Đã gửi lịch hôm nay qua Telegram.', 'ok');
+      } catch (err) {
+        toast('Lỗi: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==================== XUẤT .JSON & .ICS ====================
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+    }
+
+    function exportJsonBackup() {
+      if (!items.length) return toast('Chưa có dữ liệu để sao lưu.', 'err');
+      const today = getVNNowParts();
+      const backup = { exportedAt: new Date().toISOString(), timezone: 'Asia/Ho_Chi_Minh', isDemo, count: items.length, items };
+      triggerDownload(JSON.stringify(backup, null, 2), `sao_luu_lich_${today.dateStr}.json`, 'application/json;charset=utf-8');
+      toast(`Đã tải bản sao lưu ${items.length} lịch (.json).`, 'ok');
+    }
+
+    function escapeIcs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    }
+
+    function foldIcsLine(line) {
+      const enc = new TextEncoder();
+      if (enc.encode(line).length <= 75) return line;
+      const out = [];
+      let cur = '', bytes = 0;
+      for (const ch of line) {
+        const len = enc.encode(ch).length;
+        const limit = out.length === 0 ? 75 : 74;
+        if (bytes + len > limit && cur) { out.push(cur); cur = ch; bytes = len; }
+        else { cur += ch; bytes += len; }
+      }
+      if (cur) out.push(cur);
+      return out.join('\r\n ');
+    }
+
+    function addMinutesDateTime(dateStr, hm, addMin) {
+      const m = timeToMin(hm);
+      if (m === null) return { dateStr, hm: '08:00' };
+      const total = m + addMin;
+      const extraDays = Math.floor(total / 1440);
+      const rem = ((total % 1440) + 1440) % 1440;
+      return {
+        dateStr: extraDays > 0 ? addDaysStr(dateStr, extraDays) : dateStr,
+        hm: `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`
+      };
+    }
+
+    function toIcsDateTime(dateStr, hm) {
+      return dateStr.replace(/-/g, '') + 'T' + hm.replace(':', '') + '00';
+    }
+
+    function exportIcs() {
+      const activeItems = items.filter((it) => it.active && it.start_time && it.day_or_date);
+      if (!activeItems.length) return toast('Chưa có lịch nào đang bật để xuất .ics.', 'err');
+      const today = getVNNowParts();
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//LichHoc//Google Sheets Telegram Sync//VI',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'X-WR-CALNAME:Lịch Học & Lịch Trình',
+        'X-WR-TIMEZONE:Asia/Ho_Chi_Minh',
+        'BEGIN:VTIMEZONE',
+        'TZID:Asia/Ho_Chi_Minh',
+        'BEGIN:STANDARD',
+        'TZOFFSETFROM:+0700',
+        'TZOFFSETTO:+0700',
+        'TZNAME:+07',
+        'DTSTART:19700101T000000',
+        'END:STANDARD',
+        'END:VTIMEZONE'
+      ];
+
+      let count = 0;
+      activeItems.forEach((it) => {
+        let startDate = '', rrule = '';
+        if (it.type === 'once') {
+          if (!isValidIsoDate(it.day_or_date)) return;
+          startDate = it.day_or_date;
+        } else {
+          if (!/^[1-7]$/.test(it.day_or_date)) return;
+          const range = extractDateRange(it.note);
+          if (range) {
+            const occs = getOccurrencesInRange(it.day_or_date, range.from, range.to);
+            if (!occs.length) return;
+            startDate = occs[0];
+            if (occs.length > 1) rrule = `RRULE:FREQ=WEEKLY;COUNT=${occs.length}`;
+          } else {
+            const diff = (Number(it.day_or_date) - Number(today.isoDay) + 7) % 7;
+            startDate = addDaysStr(today.dateStr, diff);
+            rrule = 'RRULE:FREQ=WEEKLY';
+          }
+        }
+
+        const startMin = timeToMin(it.start_time);
+        const endMin = timeToMin(it.end_time);
+        const endObj = (endMin !== null && endMin > startMin)
+          ? { dateStr: startDate, hm: it.end_time }
+          : addMinutesDateTime(startDate, it.start_time, 60);
+
+        const cleanNote = cleanNoteText(it.note);
+        const room = extractRoomFromNote(it.note);
+        const remindMin = Math.max(0, Number(it.remind_min) || 0);
+        const trigger = remindMin === 0 ? 'PT0S' : (remindMin % 1440 === 0 ? `-P${remindMin / 1440}D` : `-PT${remindMin}M`);
+        const safeUid = String(it.id).replace(/[^A-Za-z0-9._-]/g, '_') + '@lichhoc.local';
+
+        lines.push('BEGIN:VEVENT');
+        lines.push(`UID:${safeUid}`);
+        lines.push(`DTSTAMP:${stamp}`);
+        lines.push(`DTSTART;TZID=Asia/Ho_Chi_Minh:${toIcsDateTime(startDate, it.start_time)}`);
+        lines.push(`DTEND;TZID=Asia/Ho_Chi_Minh:${toIcsDateTime(endObj.dateStr, endObj.hm)}`);
+        if (rrule) lines.push(rrule);
+        lines.push(`SUMMARY:${escapeIcs(it.title)}`);
+        if (room) lines.push(`LOCATION:${escapeIcs(room)}`);
+        if (cleanNote) lines.push(`DESCRIPTION:${escapeIcs(cleanNote)}`);
+        lines.push('BEGIN:VALARM');
+        lines.push('ACTION:DISPLAY');
+        lines.push(`TRIGGER:${trigger}`);
+        lines.push(`DESCRIPTION:${escapeIcs('Nhắc lịch: ' + it.title)}`);
+        lines.push('END:VALARM');
+        lines.push('END:VEVENT');
+        count++;
+      });
+
+      if (!count) return toast('Không có lịch hợp lệ để xuất .ics.', 'err');
+      lines.push('END:VCALENDAR');
+      triggerDownload(lines.map(foldIcsLine).join('\r\n') + '\r\n', `lich_hoc_${today.dateStr}.ics`, 'text/calendar;charset=utf-8');
+      toast(`Đã xuất ${count} lịch ra file .ics.`, 'ok');
+    }
+
+    // ==================== NHẬP .ICS ====================
+    function parseIcsLine(line) {
+      let inQuote = false, colonIdx = -1;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQuote = !inQuote;
+        else if (ch === ':' && !inQuote) { colonIdx = i; break; }
+      }
+      if (colonIdx === -1) return null;
+      const head = line.slice(0, colonIdx);
+      const value = line.slice(colonIdx + 1);
+      const segs = [];
+      let cur = '';
+      inQuote = false;
+      for (let i = 0; i < head.length; i++) {
+        const ch = head[i];
+        if (ch === '"') { inQuote = !inQuote; cur += ch; }
+        else if (ch === ';' && !inQuote) { segs.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      segs.push(cur);
+      const name = segs[0].trim().toUpperCase();
+      const params = {};
+      for (let i = 1; i < segs.length; i++) {
+        const eq = segs[i].indexOf('=');
+        if (eq > 0) {
+          params[segs[i].slice(0, eq).trim().toUpperCase()] = segs[i].slice(eq + 1).trim().replace(/^"|"$/g, '');
+        }
+      }
+      return { name, params, value };
+    }
+
+    function unescapeIcsText(str) {
+      const s = String(str || '');
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === '\\' && i + 1 < s.length) {
+          const nxt = s[++i];
+          out += (nxt === 'n' || nxt === 'N') ? '\n' : nxt;
+        } else {
+          out += s[i];
+        }
+      }
+      return out;
+    }
+
+    function convertZonedToVN(y, mo, d, hh, mm, ss, tzId) {
+      const pad = (n) => String(n).padStart(2, '0');
+      const wall = { dateStr: `${y}-${pad(mo)}-${pad(d)}`, hm: `${pad(hh)}:${pad(mm)}` };
+      const rawTz = String(tzId || '').trim();
+      if (!rawTz || /(ho[_\s-]?chi[_\s-]?minh|saigon|bangkok|jakarta|se\s*asia|\bict\b|\+0?7:?00|utc\+7|gmt\+7)/i.test(rawTz)) {
+        return wall;
+      }
+      const mapped = WINDOWS_TZ_MAP[rawTz.toLowerCase()] || rawTz;
+      if (/^(utc|z|gmt)$/i.test(mapped)) {
+        const v = new Date(Date.UTC(y, mo - 1, d, hh, mm, ss) + 7 * 3600000);
+        return { dateStr: `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`, hm: `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}` };
+      }
+      try {
+        const guessUtc = Date.UTC(y, mo - 1, d, hh, mm, ss);
+        const getOffsetMs = (utcMs) => {
+          const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: mapped,
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+          }).formatToParts(new Date(utcMs));
+          const m = {};
+          parts.forEach((p) => { m[p.type] = p.value; });
+          const hr = m.hour === '24' ? '00' : m.hour;
+          return Date.UTC(Number(m.year), Number(m.month) - 1, Number(m.day), Number(hr), Number(m.minute), Number(m.second)) - utcMs;
+        };
+        const off1 = getOffsetMs(guessUtc);
+        const realUtc = guessUtc - getOffsetMs(guessUtc - off1);
+        const v = new Date(realUtc + 7 * 3600000);
+        return { dateStr: `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`, hm: `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}` };
+      } catch (_err) {
+        return wall;
+      }
+    }
+
+    function parseIcsDateValue(val, params) {
+      const s = String(val || '').trim();
+      const dOnly = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+      if (dOnly) {
+        const dateStr = `${dOnly[1]}-${dOnly[2]}-${dOnly[3]}`;
+        return isValidIsoDate(dateStr) ? { dateStr, hm: '', isAllDay: true } : null;
+      }
+      const dt = s.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/i);
+      if (!dt) return null;
+      const y = Number(dt[1]), mo = Number(dt[2]), d = Number(dt[3]);
+      const hh = Number(dt[4]), mm = Number(dt[5]), ss = Number(dt[6] || 0);
+      if (!isValidIsoDate(`${dt[1]}-${dt[2]}-${dt[3]}`) || hh > 23 || mm > 59 || ss > 59) return null;
+      const tz = dt[7] ? 'UTC' : String((params && params.TZID) || '');
+      const conv = convertZonedToVN(y, mo, d, hh, mm, ss, tz);
+      return { dateStr: conv.dateStr, hm: conv.hm, isAllDay: false };
+    }
+
+    function parseIcsDurationMin(dur) {
+      const m = String(dur || '').trim().match(/^(-?)P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i);
+      if (!m) return null;
+      const days = (Number(m[2] || 0) * 7) + Number(m[3] || 0);
+      const mins = (days * 1440) + (Number(m[4] || 0) * 60) + Number(m[5] || 0) + Math.round(Number(m[6] || 0) / 60);
+      return { negative: m[1] === '-', minutes: mins };
+    }
+
+    function makeItemFingerprint(it) {
+      const normTitle = String(it.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      let rangeKey = '';
+      if (it.type === 'weekly') {
+        const r = extractDateRange(it.note);
+        if (r) {
+          const occs = getOccurrencesInRange(it.day_or_date, r.from, r.to);
+          rangeKey = occs.length ? `${occs[0]}_${occs[occs.length - 1]}` : `${r.from}_${r.to}`;
+        }
+      }
+      return `${it.type}|${it.day_or_date}|${it.start_time || ''}|${it.end_time || ''}|${rangeKey}|${normTitle}`;
+    }
+
+    function parseIcsContent(rawText) {
+      const unfolded = String(rawText || '')
+        .replace(/^\uFEFF/, '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\n[ \t]/g, '');
+      const lines = unfolded.split('\n');
+
+      const existingFps = new Set(items.map(makeItemFingerprint));
+      const existingUids = new Set(items.map((it) => String(it.id).replace(/[^A-Za-z0-9._-]/g, '_') + '@lichhoc.local'));
+      const seenBatchFps = new Set();
+
+      const results = [];
+      const skipped = { cancelled: 0, invalid: 0 };
+      let inEvent = false, inAlarm = false, ev = null;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trimEnd();
+        if (!line) continue;
+        const up = line.trim().toUpperCase();
+
+        if (up === 'BEGIN:VEVENT') { inEvent = true; inAlarm = false; ev = { exdateCount: 0, remindMin: null }; continue; }
+        if (up === 'END:VEVENT') {
+          if (inEvent && ev) convertEventToCandidates(ev, results, skipped, existingFps, existingUids, seenBatchFps);
+          inEvent = false; inAlarm = false; ev = null; continue;
+        }
+        if (!inEvent) continue;
+        if (up === 'BEGIN:VALARM') { inAlarm = true; continue; }
+        if (up === 'END:VALARM') { inAlarm = false; continue; }
+
+        const prop = parseIcsLine(line);
+        if (!prop) continue;
+
+        if (inAlarm) {
+          if (prop.name === 'TRIGGER' && ev.remindMin === null) {
+            const valType = (prop.params.VALUE || 'DURATION').toUpperCase();
+            const rel = (prop.params.RELATED || 'START').toUpperCase();
+            if (valType === 'DURATION' && rel === 'START') {
+              const d = parseIcsDurationMin(prop.value);
+              if (d && (d.minutes === 0 || d.negative)) ev.remindMin = Math.min(10080, d.minutes);
+            }
+          }
+          continue;
+        }
+
+        switch (prop.name) {
+          case 'UID': ev.uid = prop.value.trim(); break;
+          case 'SUMMARY': ev.summary = unescapeIcsText(prop.value); break;
+          case 'LOCATION': ev.location = unescapeIcsText(prop.value); break;
+          case 'DESCRIPTION': ev.description = unescapeIcsText(prop.value); break;
+          case 'STATUS': ev.status = prop.value.trim().toUpperCase(); break;
+          case 'DTSTART': ev.dtstart = { val: prop.value, params: prop.params }; break;
+          case 'DTEND': ev.dtend = { val: prop.value, params: prop.params }; break;
+          case 'DURATION': ev.duration = prop.value; break;
+          case 'RRULE': ev.rrule = prop.value; break;
+          case 'EXDATE': ev.exdateCount += prop.value.split(',').filter(Boolean).length; break;
+        }
+      }
+      return { candidates: results, skipped };
+    }
+
+    function convertEventToCandidates(ev, results, skipped, existingFps, existingUids, seenBatchFps) {
+      if (ev.status === 'CANCELLED') { skipped.cancelled++; return; }
+      if (!ev.dtstart) { skipped.invalid++; return; }
+      const start = parseIcsDateValue(ev.dtstart.val, ev.dtstart.params);
+      if (!start) { skipped.invalid++; return; }
+
+      const title = String(ev.summary || '(Sự kiện không tên)').replace(/\r?\n/g, ' ').trim().slice(0, 200);
+      const isAllDay = start.isAllDay;
+      const startTime = isAllDay ? '07:00' : (normTime(start.hm) || '07:00');
+      let endTime = '';
+      const extraNotes = [], tags = [];
+
+      let endObj = ev.dtend ? parseIcsDateValue(ev.dtend.val, ev.dtend.params) : null;
+      if (!endObj && ev.duration && !isAllDay) {
+        const dur = parseIcsDurationMin(ev.duration);
+        if (dur && !dur.negative && dur.minutes > 0) {
+          endObj = { ...addMinutesDateTime(start.dateStr, startTime, dur.minutes), isAllDay: false };
+        }
+      }
+
+      if (isAllDay) {
+        tags.push('Cả ngày');
+        extraNotes.push('[Cả ngày]');
+        if (endObj && endObj.dateStr > addDaysStr(start.dateStr, 1)) {
+          extraNotes.push(`(đến ${formatDateVN(addDaysStr(endObj.dateStr, -1))})`);
+        }
+      } else if (endObj && !endObj.isAllDay) {
+        if (endObj.dateStr === start.dateStr) {
+          const em = timeToMin(endObj.hm), sm = timeToMin(startTime);
+          if (em !== null && sm !== null && em > sm) endTime = normTime(endObj.hm);
+        } else if (endObj.dateStr > start.dateStr) {
+          extraNotes.push(`(kết thúc ${formatDateVN(endObj.dateStr)} ${endObj.hm})`);
+        }
+      }
+
+      const rawDesc = cleanNoteText(ev.description || '').replace(/\r?\n+/g, ' • ').replace(/(?:\s*•\s*){2,}/g, ' • ').trim();
+      const loc = String(ev.location || '').replace(/\r?\n+/g, ' ').trim();
+      let baseNote = rawDesc;
+      if (loc && !rawDesc.toLowerCase().includes(loc.toLowerCase())) {
+        const locTxt = /^(?:phòng\/sân|phòng học|phòng|sân|p\.)\s*/i.test(loc) ? loc : `Phòng: ${loc}`;
+        baseNote = rawDesc ? `${locTxt} • ${rawDesc}` : locTxt;
+      }
+      if (ev.exdateCount > 0) extraNotes.push(`(file gốc có ${ev.exdateCount} ngày ngoại lệ)`);
+
+      const remindMin = ev.remindMin !== null ? ev.remindMin : 15;
+      const evItems = [];
+
+      if (ev.rrule) {
+        const rmap = {};
+        ev.rrule.split(';').forEach((part) => {
+          const eq = part.indexOf('=');
+          if (eq > 0) rmap[part.slice(0, eq).trim().toUpperCase()] = part.slice(eq + 1).trim().toUpperCase();
+        });
+        const freq = rmap.FREQ || '';
+        if (freq === 'WEEKLY') {
+          const dayMap = { MO: '1', TU: '2', WE: '3', TH: '4', FR: '5', SA: '6', SU: '7' };
+          const interval = Math.max(1, parseInt(rmap.INTERVAL || '1', 10) || 1);
+          const count = rmap.COUNT ? Math.max(0, parseInt(rmap.COUNT, 10) || 0) : 0;
+          const untilObj = rmap.UNTIL ? parseIcsDateValue(rmap.UNTIL, {}) : null;
+          const rawByDay = rmap.BYDAY ? rmap.BYDAY.split(',').map((s) => s.trim().slice(-2)).filter((d) => dayMap[d]) : [];
+          const isoDays = rawByDay.length ? Array.from(new Set(rawByDay.map((d) => dayMap[d]))).sort() : [getIsoDayFromStr(start.dateStr)];
+
+          if (interval > 1) {
+            tags.push(`Cách ${interval} tuần`);
+            extraNotes.push(`(lặp cách ${interval} tuần/lần)`);
+          }
+
+          if (count === 1 && interval === 1) {
+            evItems.push({ type: 'once', day_or_date: start.dateStr, note: baseNote });
+          } else if (count > 1 && interval === 1) {
+            if (isoDays.length === 1) {
+              let first = start.dateStr, g = 0;
+              while (getIsoDayFromStr(first) !== isoDays[0] && g < 7) { first = addDaysStr(first, 1); g++; }
+              const last = addDaysStr(first, (count - 1) * 7);
+              evItems.push({ type: 'weekly', day_or_date: isoDays[0], note: buildNoteWithRange(baseNote, first, last) });
+            } else {
+              const buckets = {};
+              isoDays.forEach((d) => { buckets[d] = []; });
+              let cur = start.dateStr, total = 0;
+              for (let step = 0; step < 1500 && total < count; step++) {
+                const iso = getIsoDayFromStr(cur);
+                if (buckets[iso]) { buckets[iso].push(cur); total++; }
+                cur = addDaysStr(cur, 1);
+              }
+              isoDays.forEach((iso) => {
+                const list = buckets[iso];
+                if (!list.length) return;
+                if (list.length === 1) evItems.push({ type: 'once', day_or_date: list[0], note: baseNote });
+                else evItems.push({ type: 'weekly', day_or_date: iso, note: buildNoteWithRange(baseNote, list[0], list[list.length - 1]) });
+              });
+            }
+          } else if (untilObj && interval === 1) {
+            if (untilObj.dateStr < start.dateStr) {
+              evItems.push({ type: 'once', day_or_date: start.dateStr, note: baseNote });
+            } else {
+              isoDays.forEach((iso) => {
+                const occs = getOccurrencesInRange(iso, start.dateStr, untilObj.dateStr);
+                if (occs.length === 1) evItems.push({ type: 'once', day_or_date: occs[0], note: baseNote });
+                else if (occs.length > 1) evItems.push({ type: 'weekly', day_or_date: iso, note: buildNoteWithRange(baseNote, occs[0], occs[occs.length - 1]) });
+              });
+            }
+          } else {
+            isoDays.forEach((iso) => evItems.push({ type: 'weekly', day_or_date: iso, note: baseNote }));
+          }
+        } else {
+          const freqMap = { DAILY: 'hàng ngày', MONTHLY: 'hàng tháng', YEARLY: 'hàng năm' };
+          tags.push('Chỉ lấy 1 mốc');
+          extraNotes.push(`(lặp ${freqMap[freq] || freq} trong file gốc)`);
+          evItems.push({ type: 'once', day_or_date: start.dateStr, note: baseNote });
+        }
+      } else {
+        evItems.push({ type: 'once', day_or_date: start.dateStr, note: baseNote });
+      }
+
+      const extraTxt = extraNotes.join(' ');
+      const uidDup = Boolean(ev.uid && existingUids.has(ev.uid) && evItems.length === 1);
+
+      evItems.forEach((part) => {
+        const range = part.type === 'weekly' ? extractDateRange(part.note) : null;
+        const mergedClean = [cleanNoteText(part.note), extraTxt].filter(Boolean).join(' • ');
+        const finalNote = (part.type === 'weekly' && range)
+          ? buildNoteWithRange(mergedClean, range.from, range.to)
+          : mergedClean;
+        const norm = normalizeItem({
+          id: 'imp_' + results.length,
+          type: part.type,
+          title,
+          day_or_date: part.day_or_date,
+          start_time: startTime,
+          end_time: endTime,
+          remind_min: remindMin,
+          note: finalNote,
+          active: true
+        });
+        if (!norm || !norm.day_or_date || !norm.start_time) { skipped.invalid++; return; }
+        const fp = makeItemFingerprint(norm);
+        const isDup = uidDup || existingFps.has(fp) || seenBatchFps.has(fp);
+        seenBatchFps.add(fp);
+        results.push({ ...norm, _dup: isDup, _selected: !isDup, _tags: tags });
+      });
+    }
+
+    function openImportModal() {
+      const modeNote = document.getElementById('importModeNote');
+      if (isDemo) {
+        modeNote.className = 'info-box';
+        modeNote.innerHTML = 'Đang ở <b>chế độ xem thử</b>: lịch nhập chỉ hiển thị tạm trong phiên này. Kết nối Google Sheets ở tab Cài đặt để lưu vĩnh viễn.';
+      } else {
+        modeNote.className = 'info-box ok';
+        modeNote.innerHTML = 'Đã kết nối Google Sheets: các lịch đã chọn sẽ được lưu lần lượt lên bảng tính và đồng bộ Telegram.';
+      }
+      if (!isImporting) {
+        document.getElementById('importProgressWrap').classList.remove('show');
+        document.getElementById('icsFileInput').value = '';
+        renderImportPreview();
+      }
+      document.getElementById('importModal').classList.add('open');
+      syncBodyScrollLock();
+    }
+
+    function closeImportModal() {
+      if (isImporting) {
+        cancelImportFlag = true;
+        document.getElementById('importProgressText').textContent = 'Đang dừng sau mục hiện tại...';
+        return;
+      }
+      document.getElementById('importModal').classList.remove('open');
+      syncBodyScrollLock();
+    }
+
+    function updateImportActionBtn() {
+      const btn = document.getElementById('btnImportStart');
+      const closeBtn = document.getElementById('btnImportClose');
+      if (isImporting) {
+        btn.disabled = false;
+        btn.textContent = 'Dừng nhập';
+        closeBtn.disabled = true;
+        return;
+      }
+      const selCount = importCandidates.filter((x) => x._selected).length;
+      btn.disabled = selCount === 0;
+      btn.textContent = `Nhập ${selCount} lịch đã chọn`;
+      closeBtn.disabled = false;
+    }
+
+    function renderImportPreview() {
+      const sumEl = document.getElementById('importSummary');
+      const ctrlEl = document.getElementById('importControls');
+      const wrapEl = document.getElementById('importPreviewWrap');
+      const tbody = document.getElementById('importTbody');
+
+      if (!importCandidates.length) {
+        sumEl.classList.remove('show');
+        ctrlEl.classList.remove('show');
+        wrapEl.classList.remove('show');
+        tbody.innerHTML = '';
+        updateImportActionBtn();
+        return;
+      }
+
+      const dupCount = importCandidates.filter((x) => x._dup).length;
+      const newCount = importCandidates.length - dupCount;
+      const extraSkip = [];
+      if (importSkipped.cancelled) extraSkip.push(`${importSkipped.cancelled} đã hủy`);
+      if (importSkipped.invalid) extraSkip.push(`${importSkipped.invalid} lỗi định dạng`);
+      sumEl.textContent = `Đã đọc ${importCandidates.length} mục: ${newCount} mới · ${dupCount} trùng (tự bỏ chọn)` +
+        (extraSkip.length ? ` · Bỏ qua: ${extraSkip.join(', ')}` : '');
+      sumEl.classList.add('show');
+      ctrlEl.classList.add('show');
+      wrapEl.classList.add('show');
+
+      tbody.innerHTML = importCandidates.map((it, idx) => {
+        const typeB = getTypeBadge(it);
+        const range = it.type === 'weekly' ? extractDateRange(it.note) : null;
+        const clean = cleanNoteText(it.note);
+        const timeRange = it.end_time ? `${it.start_time}–${it.end_time}` : it.start_time;
+        const whenTxt = it.type === 'weekly'
+          ? `${DAY_LABELS[it.day_or_date] || '—'}${range ? `<br><span style="color:var(--muted);font-size:11px;">${formatDM(range.from)}–${formatDMYShort(range.to)}</span>` : ' (mỗi tuần)'}`
+          : `${formatDateVN(it.day_or_date)}`;
+        const tagBadges = (it._tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join(' ');
+        return `
+          <tr class="${it._dup ? 'is-dup' : ''}">
+            <td style="text-align:center;">
+              <input type="checkbox" data-import-idx="${idx}" ${it._selected ? 'checked' : ''} ${isImporting ? 'disabled' : ''}>
+            </td>
+            <td><span class="tag ${typeB.cls}">${typeB.label}</span></td>
+            <td class="mono">${whenTxt}<br>${esc(timeRange)}</td>
+            <td>
+              <div style="font-weight:600;">${esc(it.title)}</div>
+              ${clean ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;word-break:break-word;">${esc(clean.length > 90 ? clean.slice(0, 88) + '…' : clean)}</div>` : ''}
+              ${tagBadges ? `<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;">${tagBadges}</div>` : ''}
+            </td>
+            <td style="font-size:11.5px;">${remindLabel(it.remind_min)}</td>
+            <td>${it._dup ? '<span class="tag tag-amber">Trùng</span>' : '<span class="tag tag-green">Mới</span>'}</td>
+          </tr>
+        `;
+      }).join('');
+      updateImportActionBtn();
+    }
+
+    async function handleIcsFile(file) {
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) return toast('File .ics quá lớn (tối đa 5 MB).', 'err');
+      try {
+        const text = await file.text();
+        if (!/BEGIN:VCALENDAR/i.test(text) && !/BEGIN:VEVENT/i.test(text)) {
+          return toast('File này không phải định dạng .ics hợp lệ.', 'err');
+        }
+        const parsed = parseIcsContent(text);
+        importCandidates = parsed.candidates;
+        importSkipped = parsed.skipped;
+        document.getElementById('importProgressWrap').classList.remove('show');
+        if (!importCandidates.length) toast('Không tìm thấy sự kiện hợp lệ nào trong file.', 'err');
+        else toast(`Đã đọc ${importCandidates.length} mục từ "${file.name}".`, 'ok');
+        renderImportPreview();
+      } catch (err) {
+        toast('Không đọc được file .ics: ' + (err.message || err), 'err');
+      }
+    }
+
+    async function importSelectedIcs() {
+      if (isImporting) {
+        cancelImportFlag = true;
+        document.getElementById('importProgressText').textContent = 'Đang dừng sau mục hiện tại...';
+        return;
+      }
+      const targets = importCandidates.map((it, idx) => ({ it, idx })).filter(({ it }) => it._selected);
+      if (!targets.length) return toast('Chọn ít nhất 1 lịch để nhập.', 'err');
+
+      const activeDefault = Boolean(document.getElementById('importActive').checked);
+      const progWrap = document.getElementById('importProgressWrap');
+      const progText = document.getElementById('importProgressText');
+      const progBar = document.getElementById('importProgressBar');
+
+      if (isDemo) {
+        targets.forEach(({ it }, k) => {
+          items.push(normalizeItem({
+            id: `demo_ics_${Date.now()}_${k}`,
+            type: it.type,
+            day_or_date: it.day_or_date,
+            start_time: it.start_time,
+            end_time: it.end_time,
+            title: it.title,
+            remind_min: it.remind_min,
+            note: it.note,
+            active: activeDefault
+          }));
+        });
+        colorMap = buildColorMap(items);
+        importCandidates = [];
+        renderAll();
+        closeImportModal();
+        toast(`Đã nhập ${targets.length} lịch (chế độ xem thử).`, 'ok');
+        return;
+      }
+
+      isImporting = true;
+      cancelImportFlag = false;
+      progWrap.classList.add('show');
+      progBar.style.width = '0%';
+      renderImportPreview();
+
+      let okCount = 0, failCount = 0, firstErr = '';
+      for (let i = 0; i < targets.length; i++) {
+        if (cancelImportFlag) break;
+        const { it, idx } = targets[i];
+        progText.textContent = `Đang đồng bộ ${i + 1}/${targets.length}: ${it.title}`;
+        try {
+          await apiPost({
+            action: 'add',
+            item: {
+              type: it.type,
+              day_or_date: it.day_or_date,
+              start_time: it.start_time,
+              end_time: it.end_time,
+              title: it.title,
+              remind_min: it.remind_min,
+              note: it.note,
+              active: activeDefault
+            }
+          });
+          okCount++;
+          importCandidates[idx]._selected = false;
+          importCandidates[idx]._dup = true;
+        } catch (err) {
+          failCount++;
+          if (!firstErr) firstErr = err.message || 'Lỗi không rõ';
+        }
+        progBar.style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
+        if (i < targets.length - 1 && !cancelImportFlag) {
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      }
+
+      isImporting = false;
+      const wasCancelled = cancelImportFlag;
+      cancelImportFlag = false;
+
+      if (okCount > 0) await loadData({ silent: true });
+
+      if (failCount === 0 && !wasCancelled) {
+        importCandidates = [];
+        progWrap.classList.remove('show');
+        closeImportModal();
+        toast(`Đã nhập thành công ${okCount} lịch lên Google Sheets.`, 'ok');
+      } else {
+        progText.textContent = `${wasCancelled ? 'Đã dừng. ' : ''}Thành công: ${okCount} · Lỗi: ${failCount}` + (firstErr ? ` (${firstErr})` : '');
+        renderImportPreview();
+        toast(`Hoàn tất một phần: ${okCount} thành công, ${failCount} lỗi.`, failCount ? 'err' : 'ok');
+      }
+    }
+
+    // ==================== SỰ KIỆN ====================
+    document.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('.tab-btn[data-tab]');
+      if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+
+      const pill = e.target.closest('.week-pill[data-week-mon]');
+      if (pill) {
+        weekMode = 'specific';
+        selectedWeekMon = pill.dataset.weekMon;
+        saveUiPrefs();
+        renderWeek(getVNNowParts());
+        return;
+      }
+
+      const chip = e.target.closest('.chip[data-filter]');
+      if (chip) {
+        onceFilter = chip.dataset.filter;
+        document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+        renderOnce(getVNNowParts());
+        return;
+      }
+
+      const ui = e.target.closest('[data-ui]');
+      if (ui) {
+        switch (ui.dataset.ui) {
+          case 'open-add': openFormModal(); break;
+          case 'open-add-once': openFormModal(null, 'once'); break;
+          case 'refresh': loadData(); break;
+          case 'import-ics': openImportModal(); break;
+          case 'export-ics': exportIcs(); break;
+          case 'export-json': exportJsonBackup(); break;
+          case 'clear-cache':
+            safeStorageRemove(CACHE_KEY);
+            cacheTimestamp = '';
+            isUsingCache = false;
+            updateCacheInfoUI();
+            toast('Đã xóa bản lưu tạm.');
+            break;
+          case 'print': window.print(); break;
+          case 'goto-settings': switchTab('settings'); break;
+          case 'dismiss-err': hideSyncError(); break;
+          case 'jump-semester': jumpToSemesterStart(); break;
+          case 'toggle-key': toggleKeyVisibility(); break;
+          case 'save-settings': saveSettings(); break;
+          case 'ping': pingSettings(); break;
+          case 'test-tele': testTelegram(); break;
+          case 'send-digest': sendDigestNow(); break;
+          case 'clear-settings': clearSettings(); break;
+          case 'close-detail': closeDetailModal(); break;
+          case 'close-form': closeFormModal(false); break;
+          case 'close-import': closeImportModal(); break;
+          case 'pick-ics': document.getElementById('icsFileInput').click(); break;
+          case 'import-select-new':
+            importCandidates.forEach((x) => { x._selected = !x._dup; });
+            renderImportPreview();
+            break;
+          case 'import-select-all':
+            importCandidates.forEach((x) => { x._selected = true; });
+            renderImportPreview();
+            break;
+          case 'import-select-none':
+            importCandidates.forEach((x) => { x._selected = false; });
+            renderImportPreview();
+            break;
+          case 'import-start': importSelectedIcs(); break;
+          case 'type-weekly': setFormType('weekly'); break;
+          case 'type-once': setFormType('once'); break;
+          case 'save-item': saveItem(); break;
+          case 'reset-once-filter':
+            onceFilter = 'all';
+            document.getElementById('onceSearch').value = '';
+            document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === 'all'));
+            renderOnce(getVNNowParts());
+            break;
+        }
+        return;
+      }
+
+      const act = e.target.closest('[data-action]');
+      if (!act) return;
+      const action = act.dataset.action;
+      if (action === 'detail' && e.target.closest('.item-actions, .switch, button, input, a')) return;
+
+      if (action === 'edit') openFormModal(act.dataset.id);
+      else if (action === 'delete') deleteItem(act.dataset.id, act);
+      else if (action === 'detail') openDetailModal(act.dataset.id, act.dataset.occ || '');
+      else if (action === 'add-day') openFormModal(null, 'weekly', act.dataset.day, act.dataset.date || null);
+      else if (action === 'detail-edit') { const id = act.dataset.id; closeDetailModal(); openFormModal(id); }
+      else if (action === 'detail-toggle') {
+        const id = act.dataset.id, occ = currentDetailOcc;
+        const target = items.find((x) => x.id === id);
+        if (!target) return;
+        toggleActive(id, !target.active).then((ok) => { if (ok && currentDetailId === id) openDetailModal(id, occ); });
+      } else if (action === 'detail-delete') {
+        deleteItem(act.dataset.id, act).then((ok) => { if (ok) closeDetailModal(); });
+      }
+    });
+
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeDetailModal();
+    });
+    document.getElementById('formModal').addEventListener('click', (e) => {
+      if (e.target.id === 'formModal') closeFormModal(false);
+    });
+    document.getElementById('importModal').addEventListener('click', (e) => {
+      if (e.target.id === 'importModal' && !isImporting) closeImportModal();
+    });
+
+    document.getElementById('icsFileInput').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) handleIcsFile(f);
+    });
+
+    const dropZone = document.getElementById('icsDropZone');
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleIcsFile(f);
+    });
+
+    document.addEventListener('change', (e) => {
+      const impChk = e.target.closest('input[data-import-idx]');
+      if (impChk) {
+        const i = Number(impChk.dataset.importIdx);
+        if (importCandidates[i]) {
+          importCandidates[i]._selected = impChk.checked;
+          updateImportActionBtn();
+        }
+        return;
+      }
+      const inp = e.target.closest('input[data-action="toggle"]');
+      if (inp) toggleActive(inp.dataset.id, inp.checked, inp);
+    });
+
+    document.getElementById('btnPrevWeek').addEventListener('click', () => {
+      selectedWeekMon = addDaysStr(selectedWeekMon || getWeekMondayStr(getVNNowParts().dateStr), -7);
+      renderWeek(getVNNowParts());
+    });
+    document.getElementById('btnNextWeek').addEventListener('click', () => {
+      selectedWeekMon = addDaysStr(selectedWeekMon || getWeekMondayStr(getVNNowParts().dateStr), 7);
+      renderWeek(getVNNowParts());
+    });
+    document.getElementById('btnJumpToday').addEventListener('click', () => {
+      selectedWeekMon = getWeekMondayStr(getVNNowParts().dateStr);
+      renderWeek(getVNNowParts());
+    });
+    document.getElementById('weekDatePicker').addEventListener('change', (e) => {
+      if (isValidIsoDate(e.target.value)) {
+        selectedWeekMon = getWeekMondayStr(e.target.value);
+        renderWeek(getVNNowParts());
+      }
+    });
+    document.getElementById('weekSelect').addEventListener('change', (e) => {
+      if (isValidIsoDate(e.target.value)) {
+        weekMode = 'specific';
+        selectedWeekMon = e.target.value;
+        saveUiPrefs();
+        renderWeek(getVNNowParts());
+      }
+    });
+    document.getElementById('weekModeSpecific').addEventListener('click', () => {
+      weekMode = 'specific';
+      saveUiPrefs();
+      renderWeek(getVNNowParts());
+    });
+    document.getElementById('weekModeOverview').addEventListener('click', () => {
+      weekMode = 'overview';
+      saveUiPrefs();
+      renderWeek(getVNNowParts());
+    });
+
+    ['fFrom', 'fTo', 'fDay'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', updateRangePreview);
+    });
+    document.getElementById('cfgUrl').addEventListener('input', updateUrlHint);
+    document.getElementById('onceSearch').addEventListener('input', () => renderOnce(getVNNowParts()));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (document.getElementById('importModal').classList.contains('open')) closeImportModal();
+        else if (document.getElementById('formModal').classList.contains('open')) closeFormModal(false);
+        else if (document.getElementById('detailModal').classList.contains('open')) closeDetailModal();
+      } else if (e.key === 'Enter' && document.getElementById('formModal').classList.contains('open')) {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' && e.target.type !== 'checkbox') {
+          e.preventDefault();
+          saveItem();
+        }
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (hasConfig()) { toast('Đã có mạng lại — đang đồng bộ...', 'ok'); loadData({ silent: true }); }
+    });
+    window.addEventListener('offline', () => {
+      if (hasConfig()) setConnStatus('warn', 'Mất mạng');
+    });
+
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      const now = getVNNowParts();
+      if (`${now.dateStr}|${now.hm}` !== lastRenderedMinute && items.length > 0) renderAll();
+    }, 30000);
+
+    // ==================== KHỞI TẠO ====================
+    (function init() {
+      loadUiPrefs();
+      const c = getConfig();
+      document.getElementById('cfgUrl').value = c.url || DEFAULT_URL;
+      if (c.key) document.getElementById('cfgKey').value = c.key;
+      updateUrlHint();
+      updateCacheInfoUI();
+      selectedWeekMon = getWeekMondayStr(getVNNowParts().dateStr);
+      loadData();
+    })();
+  </script>
 </body>
 </html>
