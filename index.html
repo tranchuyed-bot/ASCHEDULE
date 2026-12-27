@@ -1454,6 +1454,28 @@
       .cls-card, .stat, .box { break-inside: avoid; }
       .topbar-title h1 { -webkit-text-fill-color: #000; background: none; color: #000; }
     }
+
+    /* ===== Bộ lọc & giao diện gọn ===== */
+    body { background: var(--bg); background-image: none; }
+    .fbar { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 14px; display: grid; gap: 10px; }
+    .fbar-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .fbar input[type=search], .fbar select, #onceMonth { font: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); min-height: 36px; }
+    .fbar input[type=search] { flex: 1 1 220px; }
+    .fchip { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 34px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); cursor: pointer; }
+    .fchip::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #64748b); margin-right: 7px; }
+    .fchip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #fff; }
+    .fbar button:focus-visible, .fbar input:focus-visible, .fbar select:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+    .fbar-info { font-size: 12.5px; color: var(--muted); margin-left: auto; }
+    .day-head { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 10px 0 0; padding-bottom: 4px; border-bottom: 2px solid var(--border); }
+    body.compact .item-note, body.compact .item-actions .btn, body.compact .item-meta .tag:not(:first-child), body.compact .cls-meta span + span, body.compact .stats { display: none; }
+    body.compact .item-list { gap: 4px; }
+    body.compact .item-card, body.compact .item-row { padding-top: 6px; padding-bottom: 6px; }
+    @media (max-width: 640px) {
+      #fltCats { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
+      #fltCats .fchip { flex: 0 0 auto; }
+      .fbar input[type=search] { flex-basis: 100%; }
+      .fbar select { flex: 1 1 40%; min-width: 0; }
+    }
   </style>
 </head>
 <body>
@@ -1512,6 +1534,29 @@
       </div>
     </section>
 
+    <div class="fbar" id="filterBar" role="search" aria-label="Bộ lọc lịch">
+      <div class="fbar-row">
+        <input type="search" id="fltSearch" placeholder="Tìm môn, phòng, ghi chú (gõ không dấu cũng được)" aria-label="Tìm kiếm">
+        <select id="fltSubject" aria-label="Môn học"></select>
+        <select id="fltTime" aria-label="Buổi trong ngày">
+          <option value="">Cả ngày</option><option value="morning">Sáng</option><option value="afternoon">Chiều</option><option value="evening">Tối</option>
+        </select>
+        <select id="fltActive" aria-label="Trạng thái nhắc">
+          <option value="">Bật và tắt nhắc</option><option value="on">Đang bật nhắc</option><option value="off">Đang tắt nhắc</option>
+        </select>
+        <select id="fltDays" aria-label="Số ngày sắp tới">
+          <option value="3">3 ngày tới</option><option value="7">7 ngày tới</option><option value="14">14 ngày tới</option><option value="30">30 ngày tới</option>
+        </select>
+      </div>
+      <div class="fbar-row" id="fltCats"></div>
+      <div class="fbar-row">
+        <button type="button" class="btn btn-outline btn-sm" data-flt="study">Chỉ học và thi</button>
+        <button type="button" class="btn btn-outline btn-sm" data-flt="compact" id="fltCompact" aria-pressed="false">Xem gọn</button>
+        <button type="button" class="btn btn-outline btn-sm" data-flt="reset">Xóa bộ lọc</button>
+        <span class="fbar-info" id="fltInfo" aria-live="polite"></span>
+      </div>
+    </div>
+
     <nav class="tabs" role="tablist">
       <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="today">Hôm nay</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="week">Lịch tuần</button>
@@ -1533,7 +1578,7 @@
 
       <div class="box">
         <div class="box-head">
-          <h2>14 ngày sắp tới</h2>
+          <h2 id="upcomingTitle">14 ngày sắp tới</h2>
           <span class="tag" id="upcomingCountBadge">0 mục</span>
         </div>
         <div class="box-body">
@@ -1582,6 +1627,7 @@
         <div class="box-head">
           <h2>Lịch trình / lịch thi / hạn chót 1 lần</h2>
           <div class="filter-row">
+            <select id="onceMonth" aria-label="Lọc theo tháng"></select>
             <input type="text" id="onceSearch" class="search-input" placeholder="Tìm tên, ngày, ghi chú..." autocomplete="off">
             <button type="button" class="chip active" data-filter="all">Tất cả</button>
             <button type="button" class="chip" data-filter="upcoming">Sắp tới</button>
@@ -1884,8 +1930,13 @@
     function safeStorageRemove(key) {
       try { window.localStorage.removeItem(key); return true; } catch (_err) { return false; }
     }
-    function saveUiPrefs() { safeStorageSet(UI_KEY, { weekMode }); }
+    function saveUiPrefs() { safeStorageSet(UI_KEY, { weekMode, flt: { ...flt, q: '' } }); }
     function loadUiPrefs() {
+      const saved = safeStorageGet(UI_KEY, null);
+      if (saved && saved.flt) {
+        flt = { ...FLT_EMPTY, ...saved.flt, q: '' };
+        if (!Array.isArray(flt.cats)) flt.cats = [];
+      }
       const ui = safeStorageGet(UI_KEY, {});
       if (ui.weekMode === 'overview' || ui.weekMode === 'specific') weekMode = ui.weekMode;
     }
@@ -2098,6 +2149,8 @@
         if (/thi|sát hạch|kiểm tra|kiem tra/i.test(t)) return { label: 'THI', cls: 'tag-red' };
         return { label: '1 LẦN', cls: 'tag-purple' };
       }
+      const plain = { study: ['ÔN', 'tag-blue'], meal: ['ĂN', 'tag-amber'], gym: ['GYM', 'tag-green'], rest: ['NGHỈ', 'tag-purple'], other: ['KHÁC', ''] }[getCategory(it)];
+      if (plain) return { label: plain[0], cls: plain[1] };
       if (/\(TH\)/i.test(t) && /thí nghiệm/i.test(t)) return { label: 'TN', cls: 'tag-red' };
       if (/\(TH\)|thực hành/i.test(t)) return { label: 'TH', cls: 'tag-green' };
       return { label: 'LT', cls: 'tag-blue' };
@@ -2142,7 +2195,7 @@
       for (let i = 0; i < 7; i++) {
         const dStr = addDaysStr(weekMonStr, i);
         const iso = getIsoDayFromStr(dStr);
-        items.forEach((it) => {
+        visibleItems().forEach((it) => {
           const hit = (it.type === 'weekly' && it.day_or_date === iso && isInDateRange(it.note, dStr)) ||
                       (it.type === 'once' && it.day_or_date === dStr);
           if (hit) { cnt++; if (it.active) activeCnt++; }
@@ -2385,12 +2438,101 @@
       renderWeek(getVNNowParts());
     }
 
+    // ==================== BỘ LỌC ====================
+    const CATS = [
+      ['study', 'Ôn tập', '#4f46e5'], ['class', 'Lớp học', '#0d9488'], ['exam', 'Thi & việc cần làm', '#dc2626'],
+      ['meal', 'Ăn uống', '#d97706'], ['gym', 'Gym & đi chợ', '#16a34a'], ['rest', 'Giải trí & ngủ', '#7c3aed'], ['other', 'Khác', '#64748b']
+    ];
+    const FLT_EMPTY = { q: '', cats: [], subject: '', time: '', active: '', days: 14, compact: false };
+    let flt = { ...FLT_EMPTY, cats: [] };
+
+    function fold(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); }
+    function getCategory(it) {
+      const t = String(it.title || '').toLowerCase().normalize('NFC');
+      if (t.startsWith('ôn tập')) return 'study';
+      if (t.startsWith('bữa')) return 'meal';
+      if (t.startsWith('gym') || t.includes('đi chợ')) return 'gym';
+      if (t.includes('giải trí') || t.includes('đi ngủ')) return 'rest';
+      if (/^thi\s|lịch thi|học phí|kiểm tra/.test(t)) return 'exam';
+      return extractCode(it.title) ? 'class' : 'other';
+    }
+    function getSubject(it) {
+      if (!['study', 'class', 'exam'].includes(getCategory(it))) return '';
+      const s = displayTitle(it.title).replace(/^(Ôn tập|Thi HK\d)\s*—\s*/i, '').replace(/^\[[^\]]*\]\s*/, '').split(' — ')[0].trim();
+      if (/^(GDTC|Giáo dục thể chất)/i.test(s)) return 'Giáo dục thể chất';
+      if (/^Triết học/i.test(s)) return 'Triết học';
+      if (/^Nhập môn/i.test(s)) return 'Nhập môn AI';
+      return /học phí|lịch thi/i.test(s) ? '' : s;
+    }
+    function matchFilter(it) {
+      if (flt.cats.length && !flt.cats.includes(getCategory(it))) return false;
+      if (flt.subject && getSubject(it) !== flt.subject) return false;
+      if (flt.time && getSlotKey(it.start_time) !== flt.time) return false;
+      if (flt.active && (flt.active === 'on') !== Boolean(it.active)) return false;
+      if (flt.q) {
+        const hay = fold(`${it.title} ${it.note} ${it.type === 'once' ? formatDateVN(it.day_or_date) : ''}`);
+        if (!fold(flt.q).split(/\s+/).every((w) => hay.includes(w))) return false;
+      }
+      return true;
+    }
+    function visibleItems() { return items.filter(matchFilter); }
+    function isFiltering() { return Boolean(flt.q || flt.cats.length || flt.subject || flt.time || flt.active); }
+
+    function syncFilterBar() {
+      const counts = {};
+      items.forEach((it) => { const c = getCategory(it); counts[c] = (counts[c] || 0) + 1; });
+      document.getElementById('fltCats').innerHTML = CATS.filter(([k]) => counts[k] || flt.cats.includes(k)).map(([k, label, color]) =>
+        `<button type="button" class="fchip" style="--c:${color}" data-cat="${k}" aria-pressed="${flt.cats.includes(k)}">${label} (${counts[k] || 0})</button>`).join('');
+      const subjects = Array.from(new Set(items.map(getSubject).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
+      if (flt.subject && !subjects.includes(flt.subject)) subjects.push(flt.subject);
+      const sel = document.getElementById('fltSubject');
+      sel.innerHTML = '<option value="">Tất cả môn</option>' + subjects.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      sel.value = flt.subject;
+      const sb = document.getElementById('fltSearch');
+      if (sb.value !== flt.q) sb.value = flt.q;
+      document.getElementById('fltTime').value = flt.time;
+      document.getElementById('fltActive').value = flt.active;
+      document.getElementById('fltDays').value = String(flt.days);
+      document.getElementById('fltCompact').setAttribute('aria-pressed', String(flt.compact));
+      document.getElementById('fltCompact').textContent = flt.compact ? 'Xem đầy đủ' : 'Xem gọn';
+      document.body.classList.toggle('compact', flt.compact);
+      document.getElementById('fltInfo').textContent = isFiltering() ? `Đang lọc: ${visibleItems().length}/${items.length} lịch` : `${items.length} lịch`;
+    }
+    function applyFilters() { saveUiPrefs(); renderAll(); }
+    function resetFilters() { flt = { ...FLT_EMPTY, cats: [], days: flt.days, compact: flt.compact }; applyFilters(); }
+
+    document.addEventListener('click', (e) => {
+      const cat = e.target.closest('[data-cat]');
+      if (cat) {
+        const k = cat.dataset.cat;
+        flt.cats = flt.cats.includes(k) ? flt.cats.filter((x) => x !== k) : [...flt.cats, k];
+        applyFilters();
+        const again = document.querySelector(`[data-cat="${k}"]`);
+        if (again) again.focus();
+        return;
+      }
+      const btn = e.target.closest('[data-flt]');
+      if (!btn) return;
+      if (btn.dataset.flt === 'reset') resetFilters();
+      if (btn.dataset.flt === 'study') { flt.cats = ['study', 'class', 'exam']; applyFilters(); }
+      if (btn.dataset.flt === 'compact') { flt.compact = !flt.compact; applyFilters(); }
+    });
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'fltSearch') { flt.q = e.target.value; applyFilters(); document.getElementById('fltSearch').focus(); }
+    });
+    document.addEventListener('change', (e) => {
+      const key = { fltSubject: 'subject', fltTime: 'time', fltActive: 'active', fltDays: 'days' }[e.target.id];
+      if (key) { flt[key] = key === 'days' ? Number(e.target.value) : e.target.value; applyFilters(); }
+      if (e.target.id === 'onceMonth') renderOnce(getVNNowParts());
+    });
+
     function renderAll() {
       try {
         const today = getVNNowParts();
         lastRenderedMinute = `${today.dateStr}|${today.hm}`;
         if (!selectedWeekMon || !isValidIsoDate(selectedWeekMon)) selectedWeekMon = getWeekMondayStr(today.dateStr);
         document.getElementById('todayLabel').textContent = `${DAY_LABELS[today.isoDay]}, ${formatDateVN(today.dateStr)} (UTC+7)`;
+        syncFilterBar();
         renderKPIs(today);
         renderToday(today);
         renderWeek(today);
@@ -2485,14 +2627,17 @@
 
     function renderToday(today) {
       document.getElementById('todayHeadTitle').textContent = `Lịch hôm nay — ${DAY_LABELS[today.isoDay]}, ${formatDateVN(today.dateStr)}`;
-      const list = items.filter((it) =>
+      const shown = visibleItems();
+      const list = shown.filter((it) =>
         (it.type === 'weekly' && it.day_or_date === today.isoDay && isInDateRange(it.note, today.dateStr)) ||
         (it.type === 'once' && it.day_or_date === today.dateStr)
       ).sort(compareByTime);
 
       document.getElementById('todayCountBadge').textContent = `${list.length} mục`;
       const box = document.getElementById('todayList');
-      if (!list.length) {
+      if (!list.length && isFiltering()) {
+        box.innerHTML = '<div class="empty">Không có lịch hôm nay khớp bộ lọc. Bấm <b>“Xóa bộ lọc”</b> để xem tất cả.</div>';
+      } else if (!list.length) {
         box.innerHTML = '<div class="empty">Hôm nay chưa có lịch nào. Bấm <b>“+ Thêm lịch”</b> hoặc <b>“Nhập .ics”</b> để thêm mới.</div>';
       } else {
         box.innerHTML = '<div class="item-list">' + list.map((it) => {
@@ -2505,7 +2650,7 @@
         }).join('') + '</div>';
       }
 
-      const futureRanges = items
+      const futureRanges = shown
         .filter((it) => it.type === 'weekly' && it.active)
         .map((it) => extractDateRange(it.note))
         .filter((r) => r && r.from > today.dateStr);
@@ -2521,23 +2666,25 @@
       } else jumpWrap.innerHTML = '';
 
       const upcoming = [];
-      for (let d = 1; d <= 14; d++) {
+      for (let d = 1; d <= flt.days; d++) {
         const dStr = addDaysStr(today.dateStr, d);
         const iso = getIsoDayFromStr(dStr);
-        items.forEach((it) => {
+        shown.forEach((it) => {
           if ((it.type === 'weekly' && it.day_or_date === iso && isInDateRange(it.note, dStr)) ||
               (it.type === 'once' && it.day_or_date === dStr)) upcoming.push({ it, dStr, diff: d });
         });
       }
       upcoming.sort((a, b) => a.dStr.localeCompare(b.dStr) || compareByTime(a.it, b.it));
       document.getElementById('upcomingCountBadge').textContent = `${upcoming.length} mục`;
+      document.getElementById('upcomingTitle').textContent = `${flt.days} ngày sắp tới`;
       const upBox = document.getElementById('upcomingList');
       upBox.innerHTML = upcoming.length
-        ? '<div class="item-list">' + upcoming.map(({ it, dStr, diff }) => {
-            const extra = diff === 1 ? '<span class="tag tag-amber">Ngày mai</span>' : `<span class="tag">Còn ${diff} ngày · ${formatDM(dStr)}</span>`;
-            return renderItemRow(it, dStr, extra);
+        ? '<div class="item-list">' + upcoming.map(({ it, dStr, diff }, i) => {
+            const head = (i === 0 || upcoming[i - 1].dStr !== dStr)
+              ? `<h3 class="day-head">${diff === 1 ? 'Ngày mai, ' : ''}${DAY_LABELS[getIsoDayFromStr(dStr)]} ${formatDM(dStr)}</h3>` : '';
+            return head + renderItemRow(it, dStr, '');
           }).join('') + '</div>'
-        : '<div class="empty">Không có lịch nào trong 14 ngày tới.</div>';
+        : `<div class="empty">Không có lịch nào khớp trong ${flt.days} ngày tới.</div>`;
     }
 
     function buildGridCard(it, occDateStr, nthText) {
@@ -2620,7 +2767,7 @@
         for (let i = 0; i < 7; i++) {
           const dStr = addDaysStr(wMonSafe, i);
           const iso = getIsoDayFromStr(dStr);
-          items.forEach((it) => {
+          visibleItems().forEach((it) => {
             if (it.type === 'weekly' && it.day_or_date === iso && isInDateRange(it.note, dStr)) {
               const range = extractDateRange(it.note);
               let nth = '';
@@ -2640,7 +2787,7 @@
         }
         document.getElementById('weekSummary').textContent = `${formatDM(wMonSafe)} – ${formatDMYShort(addDaysStr(wMonSafe, 6))}: ${renderedCount} mục`;
       } else {
-        items.filter((it) => it.type === 'weekly').forEach((it) => {
+        visibleItems().filter((it) => it.type === 'weekly').forEach((it) => {
           if (!entriesByDay[it.day_or_date]) return;
           entriesByDay[it.day_or_date].push({ it, occDateStr: '', nth: '' });
           renderedCount++;
@@ -2693,7 +2840,7 @@
     }
 
     function renderOnce(today) {
-      const allOnce = items
+      const allOnce = visibleItems()
         .filter((it) => it.type === 'once')
         .sort((a, b) => (a.day_or_date || '9999').localeCompare(b.day_or_date || '9999') || compareByTime(a, b));
 
@@ -2706,6 +2853,12 @@
       document.querySelectorAll('.chip[data-filter]').forEach((c) => {
         if (labels[c.dataset.filter]) c.textContent = labels[c.dataset.filter];
       });
+
+      const monthSel = document.getElementById('onceMonth');
+      const month = monthSel.value;
+      const months = Array.from(new Set(items.filter((it) => it.type === 'once' && isValidIsoDate(it.day_or_date)).map((it) => it.day_or_date.slice(0, 7)))).sort();
+      monthSel.innerHTML = '<option value="">Mọi tháng</option>' + months.map((m) => `<option value="${m}">Tháng ${m.slice(5)}/${m.slice(0, 4)}</option>`).join('');
+      monthSel.value = months.includes(month) ? month : '';
 
       const q = document.getElementById('onceSearch').value.trim().toLowerCase();
       let list = allOnce;
@@ -2721,9 +2874,11 @@
       else if (onceFilter === 'past') list = list.filter((it) => it.day_or_date && it.day_or_date < today.dateStr);
       else if (onceFilter === 'active') list = list.filter((it) => it.active);
 
+      if (monthSel.value) list = list.filter((it) => String(it.day_or_date).startsWith(monthSel.value));
+
       const tbody = document.getElementById('onceTbody');
       if (!list.length) {
-        const hasFilter = Boolean(q) || onceFilter !== 'all';
+        const hasFilter = Boolean(q) || onceFilter !== 'all' || Boolean(monthSel.value) || isFiltering();
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px 14px;">
           ${hasFilter
             ? 'Không có lịch nào khớp bộ lọc.<br><button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" data-ui="reset-once-filter">Xóa bộ lọc</button>'
@@ -3434,6 +3589,8 @@
           case 'import-select-none': importCandidates.forEach((c) => { c.checked = false; }); renderImportPreview(); return;
           case 'import-start': startImport(); return;
           case 'reset-once-filter':
+            document.getElementById('onceMonth').value = '';
+            flt = { ...FLT_EMPTY, cats: [], days: flt.days, compact: flt.compact }; saveUiPrefs(); syncFilterBar(); renderToday(getVNNowParts()); renderWeek(getVNNowParts());
             document.getElementById('onceSearch').value = '';
             onceFilter = 'all';
             document.querySelectorAll('.chip[data-filter]').forEach((c) => c.classList.toggle('active', c.dataset.filter === 'all'));
