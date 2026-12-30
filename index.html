@@ -4259,5 +4259,352 @@
     window.addEventListener('focus', uxSyncMarks);
   })();</script>
   
+<!-- PHÒNG HỌC ẢO (FOCUS ROOM) -->
+  <style>
+    #srOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      background:
+        radial-gradient(900px 500px at 20% 10%, rgba(99, 102, 241, 0.28), transparent 60%),
+        radial-gradient(800px 500px at 85% 90%, rgba(16, 185, 129, 0.16), transparent 60%),
+        #0b1020;
+      color: #f1f5f9;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #srOverlay.open { display: flex; }
+    .sr-top {
+      position: fixed;
+      top: 18px; left: 20px; right: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sr-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+      backdrop-filter: blur(10px);
+    }
+    .sr-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    .sr-card {
+      width: 100%;
+      max-width: 520px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 28px;
+      padding: 34px 28px 30px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .sr-goal {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 14.5px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .sr-goal::placeholder { color: rgba(226, 232, 240, 0.55); }
+    .sr-goal:focus { outline: none; border-color: #818cf8; }
+    .sr-modes {
+      display: inline-flex;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .sr-modes button {
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .sr-modes button.active {
+      background: rgba(99, 102, 241, 0.85);
+      color: #fff;
+    }
+    .sr-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: clamp(54px, 14vw, 84px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+      margin: 6px 0 8px;
+      color: #ffffff;
+      text-shadow: 0 4px 28px rgba(99, 102, 241, 0.35);
+    }
+    .sr-status {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 24px;
+      min-height: 18px;
+    }
+    .sr-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .sr-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      padding: 11px 20px;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .sr-btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .sr-btn:active { transform: scale(0.97); }
+    .sr-btn.primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-color: transparent;
+      min-width: 132px;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.42);
+    }
+    .sr-sounds {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .sr-sounds button {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sr-sounds button.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+  </style>
+
+  <div id="srOverlay" role="dialog" aria-modal="true" aria-label="Phòng học ảo">
+    <div class="sr-top">
+      <div class="sr-badge"><span class="sr-dot"></span> Phòng học ảo</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="sr-btn" id="srFull" style="padding:8px 13px;font-size:12.5px;">⛶ Toàn màn hình</button>
+        <button type="button" class="sr-btn" id="srClose" style="padding:8px 14px;font-size:12.5px;">✕ Rời phòng</button>
+      </div>
+    </div>
+
+    <div class="sr-card">
+      <input type="text" id="srGoal" class="sr-goal" placeholder="Mục tiêu buổi học này (VD: Ôn Giải tích 1 chương 2)..." maxlength="120">
+
+      <div class="sr-modes" id="srModes">
+        <button type="button" data-min="25" class="active">25p Focus</button>
+        <button type="button" data-min="50">50p Sâu</button>
+        <button type="button" data-min="5">5p Nghỉ</button>
+      </div>
+
+      <div class="sr-timer" id="srTimer">25:00</div>
+      <div class="sr-status" id="srStatus">Sẵn sàng bắt đầu buổi học tập trung</div>
+
+      <div class="sr-controls">
+        <button type="button" class="sr-btn primary" id="srToggle">▶ Bắt đầu</button>
+        <button type="button" class="sr-btn" id="srReset">↺ Đặt lại</button>
+      </div>
+
+      <div class="sr-sounds" id="srSounds">
+        <button type="button" data-snd="off" class="active">🔇 Im lặng</button>
+        <button type="button" data-snd="rain">🌧 Tiếng mưa</button>
+        <button type="button" data-snd="brown">🟤 Nhiễu nâu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+    const overlay = document.getElementById('srOverlay');
+    const timerEl = document.getElementById('srTimer');
+    const statusEl = document.getElementById('srStatus');
+    const toggleBtn = document.getElementById('srToggle');
+    const goalEl = document.getElementById('srGoal');
+
+    // Thêm nút "🎧 Phòng học" vào thanh actions trên header
+    const actions = document.querySelector('.actions');
+    if (actions) {
+      const enterBtn = document.createElement('button');
+      enterBtn.type = 'button';
+      enterBtn.className = 'btn btn-primary';
+      enterBtn.textContent = '🎧 Phòng học';
+      enterBtn.addEventListener('click', () => {
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      });
+      actions.prepend(enterBtn);
+    }
+
+    let durationSec = 25 * 60;
+    let leftSec = durationSec;
+    let iv = null;
+
+    function fmt(s) {
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+    function render() { timerEl.textContent = fmt(leftSec); }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.35].forEach((t) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 660;
+          g.gain.setValueAtTime(0.001, ctx.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + t + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.32);
+          osc.connect(g).connect(ctx.destination);
+          osc.start(ctx.currentTime + t);
+          osc.stop(ctx.currentTime + t + 0.35);
+        });
+      } catch (_) {}
+    }
+
+    function stopTimer() {
+      clearInterval(iv);
+      iv = null;
+      toggleBtn.textContent = '▶ Bắt đầu';
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (iv) {
+        stopTimer();
+        statusEl.textContent = 'Đang tạm dừng';
+        return;
+      }
+      if (leftSec <= 0) leftSec = durationSec;
+      toggleBtn.textContent = '⏸ Tạm dừng';
+      statusEl.textContent = goalEl.value.trim() ? `Đang tập trung: ${goalEl.value.trim()}` : 'Đang trong phiên tập trung...';
+      iv = setInterval(() => {
+        leftSec--;
+        render();
+        if (leftSec <= 0) {
+          stopTimer();
+          statusEl.textContent = '🎉 Hoàn thành phiên học! Nghỉ ngơi chút nhé.';
+          beep();
+        }
+      }, 1000);
+    });
+
+    document.getElementById('srReset').addEventListener('click', () => {
+      stopTimer();
+      leftSec = durationSec;
+      render();
+      statusEl.textContent = 'Sẵn sàng bắt đầu buổi học tập trung';
+    });
+
+    document.getElementById('srModes').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-min]');
+      if (!b) return;
+      stopTimer();
+      document.querySelectorAll('#srModes button').forEach((x) => x.classList.toggle('active', x === b));
+      durationSec = Number(b.dataset.min) * 60;
+      leftSec = durationSec;
+      render();
+      statusEl.textContent = `Đã chọn chế độ ${b.dataset.min} phút`;
+    });
+
+    // Tiếng ồn nền bằng Web Audio API (không cần file MP3 ngoài)
+    let actx = null, noiseSrc = null;
+    function stopNoise() {
+      if (noiseSrc) { try { noiseSrc.stop(); } catch (_) {} noiseSrc = null; }
+    }
+    function playNoise(kind) {
+      stopNoise();
+      if (kind === 'off') return;
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const bufSize = 2 * actx.sampleRate;
+      const buf = actx.createBuffer(1, bufSize, actx.sampleRate);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        if (kind === 'brown') {
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          data[i] *= 2.4;
+        } else {
+          data[i] = white * 0.35;
+        }
+      }
+      const src = actx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = actx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = kind === 'rain' ? 1100 : 380;
+      const gain = actx.createGain();
+      gain.gain.value = 0.18;
+      src.connect(filter).connect(gain).connect(actx.destination);
+      src.start();
+      noiseSrc = src;
+    }
+
+    document.getElementById('srSounds').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-snd]');
+      if (!b) return;
+      document.querySelectorAll('#srSounds button').forEach((x) => x.classList.toggle('active', x === b));
+      playNoise(b.dataset.snd);
+    });
+
+    document.getElementById('srFull').addEventListener('click', () => {
+      if (!document.fullscreenElement) overlay.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+
+    document.getElementById('srClose').addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      overlay.classList.remove('open');
+      document.body.style.overflow = '';
+    });
+
+    render();
+  })();
+  </script>
 </body>
 </html>
