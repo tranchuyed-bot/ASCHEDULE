@@ -3764,9 +3764,58 @@
   <script>
   'use strict';
   const UX_KEY = 'litemail_schedule_marks_v1';
+  const UX_PENDING_KEY = 'litemail_schedule_marks_pending_v1';
+  const UX_MIGRATED_KEY = 'litemail_schedule_marks_migrated_v1';
   let uxMarks = safeStorageGet(UX_KEY, {});
+  let uxPending = safeStorageGet(UX_PENDING_KEY, {});
+  let uxSyncBusy = false;
   let uxDragOn = false, uxDrag = null;
   const uxSlots = ['morning', 'afternoon', 'evening'];
+
+  // Google Sheets (tab DanhDau) is the shared source of truth.
+  // Local storage is only a temporary cache and an offline change queue.
+  async function uxSyncMarks() {
+    if (!hasConfig() || isDemo || uxSyncBusy || (navigator && navigator.onLine === false)) return;
+    uxSyncBusy = true;
+    const sent = { ...uxPending };
+    try {
+      const data = await apiPost({ action: 'marks', changes: sent });
+      // One-time migration: if the shared Sheet is still empty, seed it from
+      // this browser's old local marks instead of silently discarding them.
+      if (!safeStorageGet(UX_MIGRATED_KEY, {}).done &&
+          Object.keys(data.marks || {}).length === 0 && Object.keys(sent).length === 0 &&
+          Object.keys(uxMarks).length > 0) {
+        uxPending = { ...uxPending, ...uxMarks };
+        safeStorageSet(UX_PENDING_KEY, uxPending);
+        safeStorageSet(UX_MIGRATED_KEY, { done: true });
+        return;
+      }
+      safeStorageSet(UX_MIGRATED_KEY, { done: true });
+      const latestPending = safeStorageGet(UX_PENDING_KEY, {});
+      Object.keys(sent).forEach((key) => {
+        if (Object.prototype.hasOwnProperty.call(latestPending, key) && latestPending[key] === sent[key]) {
+          delete latestPending[key];
+        }
+      });
+      uxPending = latestPending;
+      const merged = { ...(data.marks || {}) };
+      Object.keys(uxPending).forEach((key) => {
+        if (uxPending[key] === 'v' || uxPending[key] === 'x') merged[key] = uxPending[key];
+        else delete merged[key];
+      });
+      const changed = JSON.stringify(uxMarks) !== JSON.stringify(merged);
+      uxMarks = merged;
+      safeStorageSet(UX_KEY, uxMarks);
+      safeStorageSet(UX_PENDING_KEY, uxPending);
+      hideSyncError();
+      if (changed) renderAll();
+    } catch (err) {
+      // Keep queued edits locally; the next poll/online event retries them.
+      safeStorageSet(UX_PENDING_KEY, uxPending);
+    } finally {
+      uxSyncBusy = false;
+    }
+  }
   
   function uxDecorate(root) {
     const today = getVNNowParts().dateStr;
@@ -3901,9 +3950,14 @@
     const b = e.target.closest('[data-mark]');
     if (!b) return;
     const { key, mark } = b.dataset;
-    if (uxMarks[key] === mark) delete uxMarks[key]; else uxMarks[key] = mark;
-    if (!safeStorageSet(UX_KEY, uxMarks)) toast('Trình duyệt chặn lưu dấu tích.', 'err');
+    const nextMark = uxMarks[key] === mark ? null : mark;
+    if (nextMark) uxMarks[key] = nextMark; else delete uxMarks[key];
+    uxPending[key] = nextMark; // null means delete the mark on the server
+    if (!safeStorageSet(UX_KEY, uxMarks) || !safeStorageSet(UX_PENDING_KEY, uxPending)) {
+      toast('Trình duyệt chặn lưu dấu tích tạm.', 'err');
+    }
     renderAll();
+    uxSyncMarks();
   }, true);
   
   (function uxInit() {
@@ -3925,6 +3979,12 @@
     const bar = document.getElementById('filterBar');
     btn('uxFilter', '🔍 Tìm và lọc', bar, (el) => el.setAttribute('aria-pressed', String(bar.classList.toggle('ux-open'))));
     renderAll();
+    uxSyncMarks();
+    // Poll only while the page is visible; refresh immediately when returning online.
+    setInterval(() => { if (!document.hidden) uxSyncMarks(); }, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) uxSyncMarks(); });
+    window.addEventListener('online', uxSyncMarks);
+    window.addEventListener('focus', uxSyncMarks);
   })();</script>
   
 </body>
